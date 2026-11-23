@@ -10,6 +10,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Font: Padauk -->
     <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDK (Compat Version) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <style>
         body {
             font-family: 'Padauk', sans-serif;
@@ -152,7 +155,7 @@
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">POS / Services App URL</label>
-                    <input type="url" id="inputPosUrl" required placeholder="./pos-app.html" 
+                    <input type="text" id="inputPosUrl" required placeholder="./pos-app.html" 
                            class="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
                 </div>
 
@@ -164,8 +167,22 @@
         </div>
     </div>
 
-    <!-- JavaScript Architecture & State Management -->
+    <!-- JavaScript Architecture & Firebase Cloud Sync -->
     <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyOY8o3RX38-Nl1RkkeOC6gHMtfKXPcaxas",
+            authDomain: "mgjen-3b4f5.firebaseapp.com",
+            projectId: "mgjen-3b4f5",
+            storageBucket: "mgjen-3b4f5.firebasestorage.app",
+            messagingSenderId: "685152708249",
+            appId: "1:685152708249:web:8f954536a7b8fba4f6ba08",
+            databaseURL: "https://mgjen-3b4f5-default-rtdb.firebaseio.app"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const PROFILE_REF_PATH = 'nfc_profile_config';
+
         const DEFAULT_CONFIG = {
             name: "Mg Jen",
             bio: "Digital Creator & Developer",
@@ -175,29 +192,46 @@
             posUrl: "./pos-app.html"
         };
 
+        let activeConfig = { ...DEFAULT_CONFIG };
         let selectedFileBase64 = null;
 
-        // Load & Apply Configuration on Startup
-        function loadConfig() {
-            const savedConfig = JSON.parse(localStorage.getItem('nfc_profile_config')) || DEFAULT_CONFIG;
-            
-            document.getElementById('profileName').textContent = savedConfig.name;
-            document.getElementById('profileBio').textContent = savedConfig.bio;
-            document.getElementById('profileImage').src = savedConfig.avatarUrl;
-            document.getElementById('fbLink').href = savedConfig.fbUrl;
-            document.getElementById('tiktokLink').href = savedConfig.tiktokUrl;
-            
-            document.getElementById('inputName').value = savedConfig.name;
-            document.getElementById('inputBio').value = savedConfig.bio;
-            document.getElementById('inputAvatar').value = savedConfig.avatarUrl.startsWith('data:') ? '' : savedConfig.avatarUrl;
-            document.getElementById('inputFb').value = savedConfig.fbUrl;
-            document.getElementById('inputTiktok').value = savedConfig.tiktokUrl;
-            document.getElementById('inputPosUrl').value = savedConfig.posUrl;
-            
-            selectedFileBase64 = null;
+        function applyConfigToUI(configData) {
+            const merged = { ...DEFAULT_CONFIG, ...(configData || {}) };
+            activeConfig = merged;
+
+            document.getElementById('profileName').textContent = merged.name;
+            document.getElementById('profileBio').textContent = merged.bio;
+            document.getElementById('profileImage').src = merged.avatarUrl || DEFAULT_CONFIG.avatarUrl;
+            document.getElementById('fbLink').href = merged.fbUrl || '#';
+            document.getElementById('tiktokLink').href = merged.tiktokUrl || '#';
+
+            document.getElementById('inputName').value = merged.name;
+            document.getElementById('inputBio').value = merged.bio;
+            document.getElementById('inputAvatar').value = (merged.avatarUrl && merged.avatarUrl.startsWith('data:')) ? '' : (merged.avatarUrl || '');
+            document.getElementById('inputFb').value = merged.fbUrl || '';
+            document.getElementById('inputTiktok').value = merged.tiktokUrl || '';
+            document.getElementById('inputPosUrl').value = merged.posUrl || './pos-app.html';
         }
 
-        // Handle image selection, resize using Canvas to prevent localStorage quota overflow
+        // Load & Listen to Firebase Realtime Database so any phone sees the same profile & links
+        function initProfileSync() {
+            applyConfigToUI(DEFAULT_CONFIG);
+
+            db.ref(PROFILE_REF_PATH).on('value', (snapshot) => {
+                if (snapshot.exists()) {
+                    applyConfigToUI(snapshot.val());
+                } else {
+                    db.ref(PROFILE_REF_PATH).set(DEFAULT_CONFIG);
+                    applyConfigToUI(DEFAULT_CONFIG);
+                }
+                selectedFileBase64 = null;
+            }, (error) => {
+                console.error("Firebase Sync Error:", error);
+                showToast("Cloud မှ ဒေတာဖတ်ရာတွင် အခက်အခဲရှိပါသည်", "bg-rose-600");
+            });
+        }
+
+        // Handle image selection, resize & compress using Canvas to keep payload compact for Firebase DB
         function handleImageSelection(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -207,8 +241,8 @@
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const MAX_WIDTH = 300;
-                    const MAX_HEIGHT = 300;
+                    const MAX_WIDTH = 240;
+                    const MAX_HEIGHT = 240;
                     let width = img.width;
                     let height = img.height;
 
@@ -229,8 +263,7 @@
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
 
-                    // Compress to JPEG with 0.8 quality
-                    selectedFileBase64 = canvas.toDataURL('image/jpeg', 0.8);
+                    selectedFileBase64 = canvas.toDataURL('image/jpeg', 0.72);
                     document.getElementById('inputAvatar').value = "";
                     showToast("ပုံကို အောင်မြင်စွာ ပြင်ဆင်ပြီးပါပြီ။ 'သိမ်းဆည်းမည်' ကိုနှိပ်ပါ။", "bg-blue-600");
                 };
@@ -246,11 +279,10 @@
 
         async function saveProfileConfig(event) {
             event.preventDefault();
-            
-            const savedConfig = JSON.parse(localStorage.getItem('nfc_profile_config')) || DEFAULT_CONFIG;
+
             const urlInput = document.getElementById('inputAvatar').value.trim();
-            
-            let finalAvatar = savedConfig.avatarUrl;
+            let finalAvatar = activeConfig.avatarUrl || DEFAULT_CONFIG.avatarUrl;
+
             if (selectedFileBase64) {
                 finalAvatar = selectedFileBase64;
             } else if (urlInput !== "") {
@@ -262,18 +294,19 @@
                 bio: document.getElementById('inputBio').value.trim(),
                 avatarUrl: finalAvatar,
                 fbUrl: document.getElementById('inputFb').value.trim(),
-                tiktokUrl: document.getElementById('inputTiktok'.trim()) ? document.getElementById('inputTiktok').value.trim() : document.getElementById('inputTiktok').value.trim(),
+                tiktokUrl: document.getElementById('inputTiktok').value.trim(),
                 posUrl: document.getElementById('inputPosUrl').value.trim()
             };
 
             try {
-                localStorage.setItem('nfc_profile_config', JSON.stringify(newConfig));
-                loadConfig();
+                await db.ref(PROFILE_REF_PATH).set(newConfig);
+                selectedFileBase64 = null;
+                applyConfigToUI(newConfig);
                 toggleSettingsModal();
-                showToast("အချက်အလက်များ အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။", "bg-emerald-600");
+                showToast("အချက်အလက်များကို Cloud ထဲ သိမ်းဆည်းပြီးပါပြီ (ဖုန်းတိုင်းတွင် ပေါ်ပါမည်)။", "bg-emerald-600");
             } catch (error) {
-                console.error("Storage Error:", error);
-                showToast("သိမ်းဆည်း၍မရပါ (ပုံအရွယ်အစား ကြီးလွန်းနေပါသည်)", "bg-rose-600");
+                console.error("Firebase Save Error:", error);
+                showToast("သိမ်းဆည်း၍မရပါ (Firebase Rules သို့မဟုတ် အင်တာနက် စစ်ဆေးပါ)", "bg-rose-600");
             }
         }
 
@@ -292,11 +325,11 @@
         }
 
         function navigateToPOS() {
-            const savedConfig = JSON.parse(localStorage.getItem('nfc_profile_config')) || DEFAULT_CONFIG;
-            window.location.href = savedConfig.posUrl;
+            const targetUrl = activeConfig.posUrl || DEFAULT_CONFIG.posUrl;
+            window.location.href = targetUrl;
         }
 
-        document.addEventListener('DOMContentLoaded', loadConfig);
+        document.addEventListener('DOMContentLoaded', initProfileSync);
     </script>
 </body>
 </html>

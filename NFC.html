@@ -34,10 +34,11 @@
         <span id="toastMessage" class="text-sm font-medium">အောင်မြင်ပါသည်</span>
     </div>
 
-    <div class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+    <!-- Main First Page (Profile Card) -->
+    <div id="mainProfileCard" class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
         
         <!-- Settings Toggle Button (Admin Trigger) -->
-        <button onclick="toggleSettingsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors p-2 z-20" title="Settings">
+        <button type="button" onclick="openSettingsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors p-2 z-20" title="Settings">
             <i class="fa-solid fa-gear text-lg"></i>
         </button>
 
@@ -46,7 +47,7 @@
         <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
         <!-- Profile Header Section -->
-        <div class="text-center relative z-10 mb-8">
+        <div class="text-center relative z-10 mb-7">
             <div class="relative inline-block mb-4">
                 <img id="profileImage" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" alt="Profile" 
                      class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-2 border-blue-400 shadow-lg mx-auto">
@@ -57,43 +58,79 @@
         </div>
 
         <!-- Social Links & Services Action Buttons -->
-        <div class="space-y-4 relative z-10">
+        <div class="space-y-3.5 relative z-10">
             
             <!-- Facebook Button -->
-            <a id="fbLink" href="#" target="_blank" rel="noopener noreferrer"
-               class="flex items-center justify-between w-full p-4 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 transition-all duration-300 group shadow-md hover:scale-[1.02]">
-                <div class="flex items-center space-x-4">
+            <a id="fbLink" href="#" onclick="openSocialProfile(event, 'fb')" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between w-full p-3.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 transition-all duration-300 group shadow-md hover:scale-[1.02]">
+                <div class="flex items-center space-x-3.5">
                     <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-md group-hover:rotate-6 transition-transform">
                         <i class="fa-brands fa-facebook-f text-lg"></i>
                     </div>
-                    <span class="font-semibold text-slate-200">Facebook အကောင့်</span>
+                    <div class="text-left">
+                        <span class="block font-semibold text-slate-200">Facebook အကောင့်</span>
+                        <span id="fbPreviewText" class="block text-[11px] text-blue-300/80 truncate max-w-[190px]">Profile Wall သို့သွားရန်</span>
+                    </div>
                 </div>
                 <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition-transform"></i>
             </a>
 
             <!-- TikTok Button -->
-            <a id="tiktokLink" href="#" target="_blank" rel="noopener noreferrer"
-               class="flex items-center justify-between w-full p-4 rounded-xl bg-slate-800/40 hover:bg-slate-800/60 border border-slate-700/50 transition-all duration-300 group shadow-md hover:scale-[1.02]">
-                <div class="flex items-center space-x-4">
+            <a id="tiktokLink" href="#" onclick="openSocialProfile(event, 'tiktok')" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between w-full p-3.5 rounded-xl bg-slate-800/40 hover:bg-slate-800/60 border border-slate-700/50 transition-all duration-300 group shadow-md hover:scale-[1.02]">
+                <div class="flex items-center space-x-3.5">
                     <div class="w-10 h-10 rounded-lg bg-black flex items-center justify-center text-white shadow-md border border-slate-700 group-hover:rotate-6 transition-transform">
                         <i class="fa-brands fa-tiktok text-lg"></i>
                     </div>
-                    <span class="font-semibold text-slate-200">TikTok အကောင့်</span>
+                    <div class="text-left">
+                        <span class="block font-semibold text-slate-200">TikTok အကောင့်</span>
+                        <span id="tiktokPreviewText" class="block text-[11px] text-slate-400 truncate max-w-[190px]">Profile Wall သို့သွားရန်</span>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition-transform"></i>
+            </a>
+
+            <!-- Telegram Button -->
+            <a id="tgLink" href="#" onclick="openSocialProfile(event, 'tg')" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between w-full p-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 transition-all duration-300 group shadow-md hover:scale-[1.02]">
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-10 h-10 rounded-lg bg-sky-500 flex items-center justify-center text-white shadow-md group-hover:rotate-6 transition-transform">
+                        <i class="fa-brands fa-telegram text-lg"></i>
+                    </div>
+                    <div class="text-left">
+                        <span class="block font-semibold text-slate-200">Telegram အကောင့်</span>
+                        <span id="tgPreviewText" class="block text-[11px] text-sky-300/80 truncate max-w-[190px]">Profile သို့သွားရန်</span>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition-transform"></i>
+            </a>
+
+            <!-- Instagram Button -->
+            <a id="igLink" href="#" onclick="openSocialProfile(event, 'ig')" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between w-full p-3.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/30 transition-all duration-300 group shadow-md hover:scale-[1.02]">
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center text-white shadow-md group-hover:rotate-6 transition-transform">
+                        <i class="fa-brands fa-instagram text-lg"></i>
+                    </div>
+                    <div class="text-left">
+                        <span class="block font-semibold text-slate-200">Instagram အကောင့်</span>
+                        <span id="igPreviewText" class="block text-[11px] text-pink-300/80 truncate max-w-[190px]">Profile Wall သို့သွားရန်</span>
+                    </div>
                 </div>
                 <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition-transform"></i>
             </a>
 
             <!-- Divider -->
-            <div class="relative flex py-2 items-center">
+            <div class="relative flex py-1.5 items-center">
                 <div class="flex-grow border-t border-slate-700/60"></div>
                 <span class="flex-shrink mx-4 text-xs text-slate-500 uppercase tracking-widest">Services</span>
                 <div class="flex-grow border-t border-slate-700/60"></div>
             </div>
 
             <!-- POS Services Button -->
-            <button onclick="navigateToPOS()" 
+            <button type="button" onclick="navigateToPOS()" 
                     class="flex items-center justify-between w-full p-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold shadow-lg shadow-blue-500/20 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
-                <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-3.5">
                     <div class="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center text-white shadow-inner">
                         <i class="fa-solid fa-store text-lg"></i>
                     </div>
@@ -105,63 +142,94 @@
         </div>
 
         <!-- Footer -->
-        <div class="text-center mt-8 pt-4 border-t border-slate-800 text-xs text-slate-500">
+        <div class="text-center mt-7 pt-4 border-t border-slate-800 text-xs text-slate-500">
             &copy; 2026 Powered by MgJen NFC Ecosystem
         </div>
     </div>
 
     <!-- Settings / Config Modal -->
-    <div id="settingsModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-md rounded-2xl p-6 border border-slate-700 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-sliders mr-2"></i> Profile & Links Config</h3>
-                <button onclick="toggleSettingsModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+                <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-sliders mr-2 text-blue-400"></i> Profile & Links Config</h3>
+                <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
             </div>
             
             <form id="configForm" onsubmit="saveProfileConfig(event)" class="space-y-4">
                 <!-- Profile Image URL / Upload -->
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">Profile / Logo Image URL</label>
-                    <input type="url" id="inputAvatar" placeholder="https://example.com/logo.jpg" 
-                           class="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 mb-2">
-                    <div class="text-center my-1 text-xs text-slate-500">- သို့မဟုတ် (ဖုန်းမှ ပုံတင်ရန်) -</div>
+                <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+                    <label class="block text-xs font-medium text-slate-300 mb-2">Profile / Logo ပုံချိန်းရန်</label>
+                    <div class="flex items-center space-x-3 mb-2">
+                        <img id="previewAvatarThumb" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" alt="Preview"
+                             class="w-12 h-12 rounded-full object-cover border border-blue-400 shrink-0">
+                        <input type="text" id="inputAvatar" oninput="handleAvatarUrlTyping(event)" placeholder="https://example.com/logo.jpg သို့မဟုတ် ./logo.png" 
+                               class="w-full bg-slate-900/90 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="text-center my-1 text-[11px] text-slate-500">- သို့မဟုတ် ဖုန်းထဲမှ ပုံတိုက်ရိုက်ရွေးပါ -</div>
                     <input type="file" id="inputImageFile" accept="image/*" onchange="handleImageSelection(event)"
-                           class="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
+                           class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">အမည် (Name)</label>
                     <input type="text" id="inputName" required placeholder="Mg Jen" 
-                           class="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                           class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">အလုပ်အကိုင် / Bio</label>
                     <input type="text" id="inputBio" required placeholder="Digital Creator & Developer" 
-                           class="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                           class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Facebook Profile Link</label>
-                    <input type="url" id="inputFb" required placeholder="https://facebook.com/yourprofile" 
-                           class="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                    <input type="text" id="inputFb" placeholder="https://www.facebook.com/your.username" 
+                           class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">TikTok Profile Link</label>
-                    <input type="url" id="inputTiktok" required placeholder="https://tiktok.com/@yourprofile" 
-                           class="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                    <input type="text" id="inputTiktok" placeholder="https://www.tiktok.com/@yourusername" 
+                           class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Telegram Link</label>
+                    <input type="text" id="inputTelegram" placeholder="https://t.me/yourusername" 
+                           class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Instagram Profile Link</label>
+                    <input type="text" id="inputInstagram" placeholder="https://www.instagram.com/yourusername" 
+                           class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">POS / Services App URL</label>
                     <input type="text" id="inputPosUrl" required placeholder="./pos-app.html" 
-                           class="w-full bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                           class="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+
+                <!-- NFC Tag Link Copy Box -->
+                <div class="p-3 rounded-xl bg-slate-900/90 border border-blue-500/30 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-blue-400"><i class="fa-solid fa-wifi mr-1"></i> NFC Tag ထဲထည့်ရေးရမည့် Link</span>
+                        <button type="button" onclick="copyNfcUrl()" class="text-xs bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 px-2.5 py-1 rounded-md border border-blue-500/40 transition">
+                            <i class="fa-regular fa-copy mr-1"></i> Link ကူးယူမည်
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        Save နှိပ်ပြီးနောက် ဒီ Link ကို ကူးယူပြီး NFC Tools App ထဲမှာ Write လုပ်ပါ။ ဒါဆို ဘယ်ဖုန်းကဖတ်ဖတ် ဒေတာအပြည့်အစုံ ချက်ချင်းပေါ်ပါမယ်။
+                    </p>
                 </div>
 
                 <div class="flex justify-end space-x-3 pt-2">
-                    <button type="button" onclick="toggleSettingsModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-sm hover:bg-slate-700">ပိတ်မည်</button>
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-500 shadow-md">သိမ်းဆည်းမည်</button>
+                    <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-sm hover:bg-slate-700">ပိတ်မည်</button>
+                    <button type="submit" id="saveBtn" class="px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-500 shadow-md">သိမ်းဆည်းမည်</button>
                 </div>
             </form>
         </div>
@@ -176,62 +244,167 @@
             storageBucket: "mgjen-3b4f5.firebasestorage.app",
             messagingSenderId: "685152708249",
             appId: "1:685152708249:web:8f954536a7b8fba4f6ba08",
-            databaseURL: "https://mgjen-3b4f5-default-rtdb.firebaseio.app"
+            databaseURL: "https://mgjen-3b4f5-default-rtdb.firebaseio.com"
         };
 
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
         const PROFILE_REF_PATH = 'nfc_profile_config';
+        const LOCAL_STORAGE_KEY = 'mgjen_nfc_profile_backup_v2';
 
         const DEFAULT_CONFIG = {
             name: "Mg Jen",
             bio: "Digital Creator & Developer",
             avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400",
-            fbUrl: "https://facebook.com",
-            tiktokUrl: "https://tiktok.com",
+            fbUrl: "",
+            tiktokUrl: "",
+            tgUrl: "",
+            igUrl: "",
             posUrl: "./pos-app.html"
         };
 
         let activeConfig = { ...DEFAULT_CONFIG };
         let selectedFileBase64 = null;
 
+        function normalizeUrl(url) {
+            if (!url) return "";
+            let clean = url.trim();
+            if (clean === "" || clean === "#") return "";
+            if (clean.startsWith("data:image/") || clean.startsWith("./") || clean.startsWith("../")) {
+                return clean;
+            }
+            if (!/^https?:\/\//i.test(clean)) {
+                clean = "https://" + clean;
+            }
+            return clean;
+        }
+
+        function getConfigFromUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('fb') || params.has('tt') || params.has('tg') || params.has('ig') || params.has('n')) {
+                return {
+                    name: params.get('n') || DEFAULT_CONFIG.name,
+                    bio: params.get('b') || DEFAULT_CONFIG.bio,
+                    avatarUrl: params.get('img') ? normalizeUrl(params.get('img')) : "",
+                    fbUrl: normalizeUrl(params.get('fb') || ""),
+                    tiktokUrl: normalizeUrl(params.get('tt') || ""),
+                    tgUrl: normalizeUrl(params.get('tg') || ""),
+                    igUrl: normalizeUrl(params.get('ig') || ""),
+                    posUrl: params.get('pos') || DEFAULT_CONFIG.posUrl
+                };
+            }
+            return null;
+        }
+
+        function setSocialButtonUI(anchorId, previewId, rawUrl, emptyText) {
+            const el = document.getElementById(anchorId);
+            const sub = document.getElementById(previewId);
+            const cleanUrl = normalizeUrl(rawUrl);
+            if (cleanUrl) {
+                el.href = cleanUrl;
+                sub.textContent = cleanUrl.replace(/^https?:\/\/(www\.)?/, '');
+            } else {
+                el.href = "#";
+                sub.textContent = emptyText;
+            }
+        }
+
         function applyConfigToUI(configData) {
             const merged = { ...DEFAULT_CONFIG, ...(configData || {}) };
+            merged.fbUrl = normalizeUrl(merged.fbUrl);
+            merged.tiktokUrl = normalizeUrl(merged.tiktokUrl);
+            merged.tgUrl = normalizeUrl(merged.tgUrl);
+            merged.igUrl = normalizeUrl(merged.igUrl);
+            merged.avatarUrl = normalizeUrl(merged.avatarUrl) || DEFAULT_CONFIG.avatarUrl;
             activeConfig = merged;
 
+            // Update First Page UI
             document.getElementById('profileName').textContent = merged.name;
             document.getElementById('profileBio').textContent = merged.bio;
-            document.getElementById('profileImage').src = merged.avatarUrl || DEFAULT_CONFIG.avatarUrl;
-            document.getElementById('fbLink').href = merged.fbUrl || '#';
-            document.getElementById('tiktokLink').href = merged.tiktokUrl || '#';
+            document.getElementById('profileImage').src = merged.avatarUrl;
+            document.getElementById('previewAvatarThumb').src = merged.avatarUrl;
 
+            setSocialButtonUI('fbLink', 'fbPreviewText', merged.fbUrl, 'Settings တွင် Facebook Link ထည့်ပါ');
+            setSocialButtonUI('tiktokLink', 'tiktokPreviewText', merged.tiktokUrl, 'Settings တွင် TikTok Link ထည့်ပါ');
+            setSocialButtonUI('tgLink', 'tgPreviewText', merged.tgUrl, 'Settings တွင် Telegram Link ထည့်ပါ');
+            setSocialButtonUI('igLink', 'igPreviewText', merged.igUrl, 'Settings တွင် Instagram Link ထည့်ပါ');
+
+            // Populate Settings Form Inputs
             document.getElementById('inputName').value = merged.name;
             document.getElementById('inputBio').value = merged.bio;
-            document.getElementById('inputAvatar').value = (merged.avatarUrl && merged.avatarUrl.startsWith('data:')) ? '' : (merged.avatarUrl || '');
-            document.getElementById('inputFb').value = merged.fbUrl || '';
-            document.getElementById('inputTiktok').value = merged.tiktokUrl || '';
+            document.getElementById('inputAvatar').value = merged.avatarUrl.startsWith('data:') ? '' : merged.avatarUrl;
+            document.getElementById('inputFb').value = merged.fbUrl;
+            document.getElementById('inputTiktok').value = merged.tiktokUrl;
+            document.getElementById('inputTelegram').value = merged.tgUrl;
+            document.getElementById('inputInstagram').value = merged.igUrl;
             document.getElementById('inputPosUrl').value = merged.posUrl || './pos-app.html';
         }
 
-        // Load & Listen to Firebase Realtime Database so any phone sees the same profile & links
+        function openSocialProfile(event, platform) {
+            const map = {
+                fb: activeConfig.fbUrl,
+                tiktok: activeConfig.tiktokUrl,
+                tg: activeConfig.tgUrl,
+                ig: activeConfig.igUrl
+            };
+            const targetUrl = map[platform];
+            if (!targetUrl || targetUrl === "#") {
+                event.preventDefault();
+                showToast("ကျေးဇူးပြု၍ Settings ထဲတွင် အကောင့် Link အရင်ထည့်ပါ", "bg-amber-600");
+                openSettingsModal();
+                return;
+            }
+            event.currentTarget.href = targetUrl;
+        }
+
         function initProfileSync() {
-            applyConfigToUI(DEFAULT_CONFIG);
+            const urlConfig = getConfigFromUrlParams();
+            const localSaved = localStorage.getItem(LOCAL_STORAGE_KEY);
+
+            if (urlConfig) {
+                applyConfigToUI({
+                    ...urlConfig,
+                    avatarUrl: urlConfig.avatarUrl || DEFAULT_CONFIG.avatarUrl
+                });
+            } else if (localSaved) {
+                try {
+                    applyConfigToUI(JSON.parse(localSaved));
+                } catch (e) {
+                    applyConfigToUI(DEFAULT_CONFIG);
+                }
+            } else {
+                applyConfigToUI(DEFAULT_CONFIG);
+            }
 
             db.ref(PROFILE_REF_PATH).on('value', (snapshot) => {
                 if (snapshot.exists()) {
-                    applyConfigToUI(snapshot.val());
-                } else {
-                    db.ref(PROFILE_REF_PATH).set(DEFAULT_CONFIG);
-                    applyConfigToUI(DEFAULT_CONFIG);
+                    const cloudData = snapshot.val();
+                    const localObj = localSaved ? JSON.parse(localSaved) : {};
+                    const finalData = {
+                        ...DEFAULT_CONFIG,
+                        ...cloudData,
+                        avatarUrl: cloudData.avatarUrl || (urlConfig && urlConfig.avatarUrl) || localObj.avatarUrl || DEFAULT_CONFIG.avatarUrl,
+                        fbUrl: cloudData.fbUrl || (urlConfig ? urlConfig.fbUrl : ""),
+                        tiktokUrl: cloudData.tiktokUrl || (urlConfig ? urlConfig.tiktokUrl : ""),
+                        tgUrl: cloudData.tgUrl || (urlConfig ? urlConfig.tgUrl : ""),
+                        igUrl: cloudData.igUrl || (urlConfig ? urlConfig.igUrl : "")
+                    };
+                    applyConfigToUI(finalData);
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(finalData));
                 }
-                selectedFileBase64 = null;
             }, (error) => {
                 console.error("Firebase Sync Error:", error);
-                showToast("Cloud မှ ဒေတာဖတ်ရာတွင် အခက်အခဲရှိပါသည်", "bg-rose-600");
             });
         }
 
-        // Handle image selection, resize & compress using Canvas to keep payload compact for Firebase DB
+        function handleAvatarUrlTyping(event) {
+            const val = event.target.value.trim();
+            selectedFileBase64 = null;
+            document.getElementById('inputImageFile').value = "";
+            const previewUrl = normalizeUrl(val) || DEFAULT_CONFIG.avatarUrl;
+            document.getElementById('previewAvatarThumb').src = previewUrl;
+        }
+
         function handleImageSelection(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -241,21 +414,16 @@
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const MAX_WIDTH = 240;
-                    const MAX_HEIGHT = 240;
+                    const MAX_SIZE = 200;
                     let width = img.width;
                     let height = img.height;
 
-                    if (width > height) {
-                        if (width > MAX_WIDTH) {
-                            height *= MAX_WIDTH / width;
-                            width = MAX_WIDTH;
-                        }
-                    } else {
-                        if (height > MAX_HEIGHT) {
-                            width *= MAX_HEIGHT / height;
-                            height = MAX_HEIGHT;
-                        }
+                    if (width > height && width > MAX_SIZE) {
+                        height *= MAX_SIZE / width;
+                        width = MAX_SIZE;
+                    } else if (height > MAX_SIZE) {
+                        width *= MAX_SIZE / height;
+                        height = MAX_SIZE;
                     }
 
                     canvas.width = width;
@@ -263,22 +431,75 @@
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
 
-                    selectedFileBase64 = canvas.toDataURL('image/jpeg', 0.72);
+                    selectedFileBase64 = canvas.toDataURL('image/jpeg', 0.68);
                     document.getElementById('inputAvatar').value = "";
-                    showToast("ပုံကို အောင်မြင်စွာ ပြင်ဆင်ပြီးပါပြီ။ 'သိမ်းဆည်းမည်' ကိုနှိပ်ပါ။", "bg-blue-600");
+                    document.getElementById('previewAvatarThumb').src = selectedFileBase64;
+                    showToast("ပုံကို ပြင်ဆင်ပြီးပါပြီ။ 'သိမ်းဆည်းမည်' ကိုနှိပ်ပါ။", "bg-blue-600");
                 };
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
         }
 
-        function toggleSettingsModal() {
-            const modal = document.getElementById('settingsModal');
-            modal.classList.toggle('hidden');
+        function openSettingsModal() {
+            selectedFileBase64 = null;
+            document.getElementById('inputImageFile').value = "";
+            document.getElementById('previewAvatarThumb').src = activeConfig.avatarUrl || DEFAULT_CONFIG.avatarUrl;
+            document.getElementById('settingsModal').classList.remove('hidden');
+            document.getElementById('mainProfileCard').classList.add('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+            document.getElementById('mainProfileCard').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function buildNfcShareUrl(config) {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const params = new URLSearchParams();
+            if (config.name) params.set('n', config.name);
+            if (config.bio) params.set('b', config.bio);
+            if (config.avatarUrl && !config.avatarUrl.startsWith('data:')) {
+                params.set('img', config.avatarUrl);
+            }
+            if (config.fbUrl) params.set('fb', config.fbUrl);
+            if (config.tiktokUrl) params.set('tt', config.tiktokUrl);
+            if (config.tgUrl) params.set('tg', config.tgUrl);
+            if (config.igUrl) params.set('ig', config.igUrl);
+            if (config.posUrl && config.posUrl !== './pos-app.html') params.set('pos', config.posUrl);
+            return `${baseUrl}?${params.toString()}`;
+        }
+
+        function copyNfcUrl() {
+            const urlInput = document.getElementById('inputAvatar').value.trim();
+            const currentAvatar = selectedFileBase64
+                ? ""
+                : (urlInput ? normalizeUrl(urlInput) : (activeConfig.avatarUrl || ""));
+
+            const currentFormConfig = {
+                name: document.getElementById('inputName').value.trim(),
+                bio: document.getElementById('inputBio').value.trim(),
+                avatarUrl: currentAvatar,
+                fbUrl: normalizeUrl(document.getElementById('inputFb').value),
+                tiktokUrl: normalizeUrl(document.getElementById('inputTiktok').value),
+                tgUrl: normalizeUrl(document.getElementById('inputTelegram').value),
+                igUrl: normalizeUrl(document.getElementById('inputInstagram').value),
+                posUrl: document.getElementById('inputPosUrl').value.trim()
+            };
+            const nfcLink = buildNfcShareUrl(currentFormConfig);
+            navigator.clipboard.writeText(nfcLink).then(() => {
+                showToast("NFC Tag ထဲရေးရမည့် Link ကို ကူးယူပြီးပါပြီ!", "bg-blue-600");
+            }).catch(() => {
+                prompt("အောက်ပါ Link ကို Copy ကူးပြီး NFC ထဲထည့်ပါ:", nfcLink);
+            });
         }
 
         async function saveProfileConfig(event) {
             event.preventDefault();
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = "သိမ်းဆည်းနေသည်...";
 
             const urlInput = document.getElementById('inputAvatar').value.trim();
             let finalAvatar = activeConfig.avatarUrl || DEFAULT_CONFIG.avatarUrl;
@@ -286,27 +507,48 @@
             if (selectedFileBase64) {
                 finalAvatar = selectedFileBase64;
             } else if (urlInput !== "") {
-                finalAvatar = urlInput;
+                finalAvatar = normalizeUrl(urlInput);
             }
 
             const newConfig = {
                 name: document.getElementById('inputName').value.trim(),
                 bio: document.getElementById('inputBio').value.trim(),
                 avatarUrl: finalAvatar,
-                fbUrl: document.getElementById('inputFb').value.trim(),
-                tiktokUrl: document.getElementById('inputTiktok').value.trim(),
-                posUrl: document.getElementById('inputPosUrl').value.trim()
+                fbUrl: normalizeUrl(document.getElementById('inputFb').value),
+                tiktokUrl: normalizeUrl(document.getElementById('inputTiktok').value),
+                tgUrl: normalizeUrl(document.getElementById('inputTelegram').value),
+                igUrl: normalizeUrl(document.getElementById('inputInstagram').value),
+                posUrl: document.getElementById('inputPosUrl').value.trim() || "./pos-app.html"
             };
 
+            // 1. Apply to UI & save locally immediately so profile image & links always update
+            applyConfigToUI(newConfig);
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newConfig));
+            } catch (e) {
+                console.warn("LocalStorage quota warning:", e);
+            }
+
+            // 2. Update browser URL query params
+            try {
+                const updatedUrl = buildNfcShareUrl(newConfig);
+                window.history.replaceState({}, '', updatedUrl);
+            } catch (e) {}
+
+            // 3. Sync to Firebase Cloud Database & return to First Page
             try {
                 await db.ref(PROFILE_REF_PATH).set(newConfig);
                 selectedFileBase64 = null;
-                applyConfigToUI(newConfig);
-                toggleSettingsModal();
-                showToast("အချက်အလက်များကို Cloud ထဲ သိမ်းဆည်းပြီးပါပြီ (ဖုန်းတိုင်းတွင် ပေါ်ပါမည်)။", "bg-emerald-600");
+                closeSettingsModal();
+                showToast("သိမ်းဆည်းပြီး ပထမစာမျက်နှာသို့ ပြန်ရောက်ပါပြီ။", "bg-emerald-600");
             } catch (error) {
                 console.error("Firebase Save Error:", error);
-                showToast("သိမ်းဆည်း၍မရပါ (Firebase Rules သို့မဟုတ် အင်တာနက် စစ်ဆေးပါ)", "bg-rose-600");
+                selectedFileBase64 = null;
+                closeSettingsModal();
+                showToast("သိမ်းဆည်းပြီးပါပြီ (Cloud Sync ကို စစ်ဆေးပါ)", "bg-amber-600");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = "သိမ်းဆည်းမည်";
             }
         }
 
@@ -321,7 +563,7 @@
             
             setTimeout(() => {
                 toast.classList.add('translate-x-full', 'opacity-0');
-            }, 3000);
+            }, 3500);
         }
 
         function navigateToPOS() {

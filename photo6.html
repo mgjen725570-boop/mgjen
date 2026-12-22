@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12151c">
-<title>MGJEN-PHOTO STUDIO v9 — Pro Batch Darkroom</title>
+<title>MGJEN-PHOTO STUDIO v9.1 — Pro Batch Darkroom</title>
 <style>
   :root {
     --bg: #0b0d11;
@@ -634,6 +634,64 @@
     .handle{width:20px;height:20px;}
   }
   @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
+/* v9.1 precision controls, crop sizes and visible filmstrip selection */
+  .slider-bottom input[type=range],#straightenAngle {
+    --track-fill:#30394b; appearance:none; -webkit-appearance:none; height:9px; border-radius:6px;
+    background:var(--track-fill); cursor:ew-resize; margin:11px 0; touch-action:none; outline-offset:5px;
+  }
+  .slider-bottom input[type=range]::-webkit-slider-thumb,#straightenAngle::-webkit-slider-thumb {
+    appearance:none; -webkit-appearance:none; width:17px;height:17px; border-radius:50%; background:#eaf2ff;
+    border:2px solid #3b82f6; box-shadow:0 1px 5px #0009; cursor:ew-resize;
+  }
+  .slider-bottom input[type=range]::-moz-range-thumb,#straightenAngle::-moz-range-thumb {
+    width:15px;height:15px;border-radius:50%;background:#eaf2ff;border:2px solid #3b82f6;cursor:ew-resize;
+  }
+  .slider-bottom input[type=range]:hover::-webkit-slider-thumb,#straightenAngle:hover::-webkit-slider-thumb{box-shadow:0 0 0 4px #3b82f633;}
+  .slider-help{font-size:10px;color:var(--muted);margin:1px 0 2px;line-height:1.4;}
+  .print-grid{margin-top:9px;grid-template-columns:repeat(4,minmax(0,1fr));}
+  .print-grid .ratio-btn{padding:8px 2px;}
+  .crop-orientation{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;}
+  .crop-orientation .btn{justify-content:center;height:29px;font-size:11px;}
+  .crop-orientation .btn.active{background:var(--accent-soft);border-color:#3b82f6;color:#bfdbfe;}
+  #cropPreviewBtn{display:none;margin-top:8px;justify-content:center;width:100%;}
+  .crop-subtitle{margin-top:12px;font-size:10px;letter-spacing:.35px;color:var(--muted);font-weight:700;}
+  .straighten-buttons{display:flex;gap:6px;align-items:center;margin-top:5px;}
+  .straighten-buttons .btn{flex:1;justify-content:center;font-size:11px;}
+  .straighten-buttons .btn.active{background:#2563eb;color:white;border-color:#60a5fa;}
+  #straightenValue{width:65px;}
+  .crop-overlay .handle{border:2px solid #fff;box-shadow:0 0 3px #0009;}
+  .crop-overlay .handle.nw{top:0;left:0;}.crop-overlay .handle.ne{top:0;right:0;}.crop-overlay .handle.sw{bottom:0;left:0;}.crop-overlay .handle.se{bottom:0;right:0;}
+  .crop-overlay .handle.n{top:0;}.crop-overlay .handle.s{bottom:0;}.crop-overlay .handle.w{left:0;}.crop-overlay .handle.e{right:0;}
+  .crop-box::before{background-image:linear-gradient(to right,rgba(255,255,255,.48) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.48) 1px,transparent 1px);}
+  #horizonOverlay{position:absolute;inset:0;z-index:9;display:none;cursor:crosshair;touch-action:none;background:rgba(9,17,35,.08);}
+  #horizonOverlay.active{display:block;}
+  #horizonOverlay::before{content:"";position:absolute;inset:0;background:linear-gradient(to right,rgba(255,255,255,.17) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.17) 1px,transparent 1px);background-size:20% 20%;pointer-events:none;}
+  #horizonLine{position:absolute;height:3px;background:#60a5fa;transform-origin:0 50%;display:none;box-shadow:0 0 0 1px #fff,0 0 8px #000;pointer-events:none;}
+  #horizonLine::before,#horizonLine::after{content:"";position:absolute;top:50%;width:9px;height:9px;background:#fff;border:2px solid #3b82f6;border-radius:50%;transform:translate(-50%,-50%);}
+  #horizonLine::before{left:0;}#horizonLine::after{left:100%;}
+  #horizonHint{position:absolute;z-index:11;top:10px;left:50%;transform:translateX(-50%);max-width:90%;white-space:normal;text-align:center;background:#0c182deb;border:1px solid #3b82f6;padding:7px 10px;border-radius:7px;color:#dbeafe;font-size:11px;pointer-events:none;}
+  #straightenFloat.active{background:#2563eb;color:#fff;}
+  .stage-float .crop-only.active{background:#2563eb;color:#fff;}
+  .stage.crop-active #zoomOutBtn,.stage.crop-active #zoomInBtn,.stage.crop-active #zoomVal,.stage.crop-active #panToggleBtn,.stage.crop-active #compareHold,.stage.crop-active #compareSplit{display:none;}
+  .filmstrip{height:126px;}
+  .film-head{min-height:31px;padding:4px 10px;gap:7px;justify-content:initial;}
+  #batchCount{white-space:nowrap;flex:none;}
+  .film-selection{display:flex;align-items:center;gap:6px;min-width:0;margin-inline:auto;}
+  #currentPhotoIndex{white-space:nowrap;padding:3px 8px;border-radius:5px;background:#12305c;color:#dbeafe;border:1px solid #3774ca;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;}
+  #currentPhotoName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;font-size:11px;color:#dbeafe;}
+  .film-nav{display:flex;gap:4px;flex:none;}
+  .film-nav button{height:24px;width:25px;font-size:15px;padding:0;justify-content:center;}
+  .thumb{flex-basis:102px;height:77px;border:2px solid #2a3445;border-radius:7px;transition:border-color .12s,box-shadow .12s;}
+  .thumb.active{border:3px solid #60a5fa;box-shadow:0 0 0 2px #2563eb,0 0 15px #2563eb60;}
+  .thumb.active::after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#60a5fa;pointer-events:none;}
+  .thumb-index{position:absolute;top:3px;left:3px;padding:2px 5px;background:#080e1bd9;color:white;border-radius:4px;font-size:10px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;}
+  .thumb.active .thumb-index{background:#2563eb;color:white;}
+  .thumb .thumb-badge{max-width:calc(100% - 8px);background:#111b2bd9;white-space:nowrap;}
+  .thumb.active .thumb-badge{background:#2563eb;color:#fff;}
+  .thumb.edited:not(.active) .thumb-badge{background:#0d7060;color:white;}
+  .thumb-rm{z-index:2;}
+  @media(max-width:1050px){#currentPhotoName{display:none;}}
+  @media(max-width:780px){#cropPreviewBtn{display:flex;}.filmstrip{height:116px;}.thumb{flex-basis:90px;height:67px;}#currentPhotoIndex{padding:3px 5px;font-size:10px;}.film-head{gap:4px;padding:4px 7px;}#batchCount{font-size:10px;}.film-selection{margin-inline:auto;}.film-nav button{width:23px;}.stage-float{max-width:calc(100% - 10px);}.print-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 </style>
 </head>
 <body>
@@ -641,7 +699,7 @@
 <header class="topbar">
   <div class="brand">
     <span>📷 MGJEN-PHOTO STUDIO</span>
-    <span class="badge">v9 PRO</span>
+    <span class="badge">v9.1 PRO</span>
   </div>
   <div class="top-meta" id="imgMeta">
     <span data-i18n="noPhoto">ပုံမရွေးရသေးပါ</span>
@@ -699,8 +757,10 @@
             <div class="handle e"  data-handle="e"></div>
           </div>
         </div>
+        <div id="horizonOverlay" aria-label="Draw a line along a tilted horizon or vertical edge"><div id="horizonLine"></div></div>
       </div>
 
+      <div id="horizonHint" hidden>Drag along a tilted horizon or vertical edge</div>
       <div class="compare-label" id="compareLabel"></div>
       <input class="split-control" type="range" id="splitPosition" min="0" max="100" value="50" aria-label="Before/after divider">
       <div class="stage-float" id="stageFloat">
@@ -711,7 +771,8 @@
         <button class="pill" id="panToggleBtn">✋ Pan</button>
         <button class="pill" id="compareHold" data-i18n="compareHold">👁 မူရင်းကြည့်</button>
         <button class="pill" id="compareSplit" title="Side-by-side before / after">◧ B/A</button>
-        <button class="pill" id="applyCropFloat" hidden>✓ Apply</button>
+        <button class="pill crop-only" id="straightenFloat" hidden title="Draw a line along a tilted horizon">↗ Straighten</button>
+        <button class="pill crop-only" id="applyCropFloat" hidden>✓ Apply</button>
         <button class="pill" id="toggleCropFloat" data-i18n="freeCrop">✂️ Crop</button>
       </div>
     </main>
@@ -719,7 +780,8 @@
     <section class="filmstrip">
       <div class="film-head">
         <span id="batchCount">Batch: 0</span>
-        <span data-i18n="filmHint">ပုံတစ်ပုံချင်းနှိပ်ပြီး စစ်ဆေး/ပြန်ချိန်နိုင်ပါသည်</span>
+        <div class="film-selection"><span id="currentPhotoIndex" aria-live="polite">0 / 0</span><span id="currentPhotoName"></span></div>
+        <div class="film-nav"><button class="btn" id="prevPhotoBtn" title="Previous photo (←)" aria-label="Previous photo" disabled>‹</button><button class="btn" id="nextPhotoBtn" title="Next photo (→)" aria-label="Next photo" disabled>›</button></div>
       </div>
       <div class="film-list" id="filmList"></div>
     </section>
@@ -773,12 +835,28 @@
           <button class="ratio-btn" data-ratio="16:9">16:9</button>
           <button class="ratio-btn" data-ratio="9:16">9:16</button>
         </div>
+        <div class="crop-subtitle">PRINT SIZE · Crop ratio</div>
+        <div class="ratio-grid print-grid">
+          <button class="ratio-btn" data-ratio="210:297" data-print="A4" title="A4: 210 × 297 mm">A4</button>
+          <button class="ratio-btn" data-ratio="5:7" data-print="5×7" title="5 × 7 inches">5×7</button>
+          <button class="ratio-btn" data-ratio="4:6" data-print="4×6" title="4 × 6 inches">4×6</button>
+          <button class="ratio-btn" data-ratio="297:420" data-print="A3" title="A3: 297 × 420 mm">A3</button>
+        </div>
+        <div class="crop-orientation"><button class="btn active" id="portraitRatio" disabled>▯ Portrait</button><button class="btn" id="landscapeRatio" disabled>▭ Landscape</button></div>
+        <div class="slider-help" id="printSizeInfo">Print presets set aspect ratio; output pixels depend on the photo.</div>
+        <button class="btn" id="cropPreviewBtn" disabled>👁 Preview crop</button>
         <div class="crop-actions">
           <button class="btn primary" id="applyCropBtn" disabled data-i18n="applyCrop">✓ Apply Crop</button>
           <button class="btn" id="clearCropBtn" disabled data-i18n="resetCrop">✕ Reset Crop</button>
         </div>
       </div>
 
+      <div class="slider-card" id="straightenCard">
+        <div class="slider-top"><label for="straightenAngle">Straighten · ပုံအစောင်းညှိ</label><input id="straightenValue" class="slider-val" type="number" min="-45" max="45" step="0.1" value="0" aria-label="Straighten angle in degrees"></div>
+        <input type="range" id="straightenAngle" min="-45" max="45" step="0.1" value="0" aria-label="Straighten angle in degrees" title="Drag or scroll to rotate">
+        <div class="straighten-buttons"><button class="btn" id="horizonBtn">↗ Draw line</button><button class="btn" id="resetAngleBtn">↺ 0°</button></div>
+        <div class="slider-help">Drag the slider or draw along a tilted horizontal/vertical edge. Empty corners are trimmed automatically.</div>
+      </div>
       <div class="slider-card">
         <div class="slider-top"><span data-i18n="transform">Transform</span></div>
         <div class="transform-row">
@@ -834,7 +912,7 @@
     <div class="setting-row"><label>Batch download</label><select id="batchMode"><option value="zip">ZIP archive</option><option value="individual">Separate files</option></select></div>
     <div class="setting-row"><label>Preview quality</label><select id="previewQuality"><option value="1000">Fast</option><option value="1600" selected>Balanced</option><option value="2400">High</option></select></div>
     <div class="about-card">
-      <strong style="color:#fff;">MGJEN-PHOTO STUDIO v9 PRO</strong><br>
+      <strong style="color:#fff;">MGJEN-PHOTO STUDIO v9.1 PRO</strong><br>
       <span data-i18n="creatorLabel">ဖန်တီးသူ</span> - <b style="color:#f9a8d4;">MgJen</b><br>
       <span data-i18n="aboutDesc">Zoom/Pan, Makeup Effects, Football Action Presets, Wedding Presets, Color Channels နှင့် Batch Sync ပါဝင်ပါသည်။</span>
     <p style="color:var(--muted);font-size:11px;margin:10px 0 0">Shortcuts: Ctrl/⌘ + O (open), S (save), Z (undo), Shift + Z (redo); ←/→ photos, B compare, C crop, 0 fit. Photos are processed locally. Original-size export depends on browser memory; metadata is not retained.</p>
@@ -1078,14 +1156,14 @@
   let exportMax=[0,1200,1920,2400,3600].includes(config.max)?config.max:3600;
   let previewMax=[1000,1600,2400].includes(config.preview)?config.preview:1600;
   let batchMode=config.batch==='individual'?'individual':'zip';
-  let items=[], activeIndex=-1, comparing=false, split=false, cropMode=false, ratioLock='free', draftCrop=fullCrop();
+  let items=[], activeIndex=-1, comparing=false, split=false, cropMode=false, ratioLock='free', draftCrop=fullCrop(), draftAngle=0, printOrientation='portrait', horizonMode=false, horizonDrag=null;
   let pane='light', zoom=1, panX=0, panY=0, panToolActive=false, panDrag=null, dragState=null;
   let job=null, renderRAF=0, thumbTimer=0, thumbQueue=new Set(), thumbRunning=false, seq=0;
-  let undoStack=[],redoStack=[],sliderSession=null;
+  let undoStack=[],redoStack=[],sliderSession=null,wheelTimer=0;
   const tr=(en,my)=>lang==='my'?my:en;
   const t=key=>i18n[lang][key]??key;
   const currentItem=()=>items[activeIndex]||null;
-  const isEdited=it=>!!it&&(Object.values(it.settings).some(Boolean)||it.rotation||it.flipX||it.crop.w<.99999||it.crop.h<.99999);
+  const isEdited=it=>!!it&&(Object.values(it.settings).some(Boolean)||it.rotation||it.straighten||it.flipX||it.crop.w<.99999||it.crop.h<.99999);
   const outputDims=it=>{const d=getRotatedDims(it);return {w:Math.max(1,Math.round(d.w*it.crop.w)),h:Math.max(1,Math.round(d.h*it.crop.h))}};
   function toast(msg,type=''){const el=$('toast');el.textContent=msg;el.className='toast show '+type;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),3400);}
   function status(msg){$('workStatus').textContent=msg;}
@@ -1094,7 +1172,7 @@
   function updateJob(done){if(!job)return;$('jobProgress').value=100*done/Math.max(1,job.total);status(job.label+' · '+done+'/'+job.total);}
   function finishJob(msg){job=null;$('cancelJob').hidden=true;$('jobProgress').hidden=true;status(msg);updateControlsState();}
   $('cancelJob').onclick=()=>{if(job){job.cancel=true;status('Cancelling…');$('cancelJob').disabled=true;}};
-  const take=it=>({settings:{...it.settings},rotation:it.rotation,flipX:it.flipX,crop:{...it.crop},presetName:it.presetName});
+  const take=it=>({settings:{...it.settings},rotation:it.rotation,straighten:it.straighten||0,flipX:it.flipX,crop:{...it.crop},presetName:it.presetName});
   function snapshot(list){return list.map(it=>({id:it.id,state:take(it)}));}
   function record(before,label){
     const after=before.map(x=>{const it=items.find(i=>i.id===x.id);return it?{id:x.id,state:take(it)}:x;});
@@ -1102,13 +1180,20 @@
     undoStack.push({before,after,label});if(undoStack.length>50)undoStack.shift();redoStack=[];updateControlsState();
   }
   function edit(list,label,fn){if(job)return;finishSlider();const before=snapshot(list);fn();record(before,label);refresh();list.forEach(queueThumb);}
-  function finishSlider(){if(!sliderSession)return;record(sliderSession.before,sliderSession.label);sliderSession=null;}
+  function finishSlider(){clearTimeout(wheelTimer);wheelTimer=0;if(!sliderSession)return;const session=sliderSession;sliderSession=null;record(session.before,session.label);}
   function history(redo=false){if(job)return;finishSlider();const from=redo?redoStack:undoStack,to=redo?undoStack:redoStack;const entry=from.pop();if(!entry)return;
     const states=redo?entry.after:entry.before;states.forEach(x=>{const it=items.find(i=>i.id===x.id);if(it){Object.assign(it,x.state,{settings:{...x.state.settings},crop:{...x.state.crop}});queueThumb(it);}});
     to.push(entry);setCropMode(false);refresh();toast((redo?'Redo: ':'Undo: ')+entry.label);
   }
   $('undoBtn').onclick=()=>history();$('redoBtn').onclick=()=>history(true);
-  function getRotatedDims(it){return it.rotation%180?{w:it.img.naturalHeight,h:it.img.naturalWidth}:{w:it.img.naturalWidth,h:it.img.naturalHeight};}
+  function getBaseDims(it){return it.rotation%180?{w:it.img.naturalHeight,h:it.img.naturalWidth}:{w:it.img.naturalWidth,h:it.img.naturalHeight};}
+  // A center-aligned, aspect-preserving safe rectangle inside the rotated source.
+  // The same geometry is used for live preview, thumbnails, and full export.
+  function getRotatedDims(it){
+    const {w,h}=getBaseDims(it),a=Math.abs(Number(it.straighten)||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a);
+    const k=Math.min(1,w/(w*c+h*sn),h/(w*sn+h*c));return {w:w*k,h:h*k};
+  }
+  function cropPreviewItem(){const it=currentItem();return it&&cropMode?{...it,straighten:draftAngle}:it;}
   function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   // Direct scaled geometry: no unbounded full-resolution intermediate canvas.
   function drawGeometry(it,target,maxSide){
@@ -1118,7 +1203,7 @@
     if(target.width!==w)target.width=w;if(target.height!==h)target.height=h;
     const ctx=target.getContext('2d',{willReadFrequently:true});
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.save();ctx.scale(w/sw,h/sh);ctx.translate(d.w/2-it.crop.x*d.w,d.h/2-it.crop.y*d.h);ctx.scale(it.flipX?-1:1,1);ctx.rotate(it.rotation*Math.PI/180);
+    ctx.save();ctx.scale(w/sw,h/sh);ctx.translate(d.w/2-it.crop.x*d.w,d.h/2-it.crop.y*d.h);ctx.rotate((it.straighten||0)*Math.PI/180);ctx.scale(it.flipX?-1:1,1);ctx.rotate(it.rotation*Math.PI/180);
     ctx.drawImage(it.img,-it.img.naturalWidth/2,-it.img.naturalHeight/2);ctx.restore();return ctx;
   }
   function hsl(r,g,b){const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0;const s=d?d/(1-Math.abs(2*l-1)):0;if(d){h=max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return [h,s,l];}
@@ -1206,7 +1291,7 @@
     const factor=Math.min(aw/canvas.width,ah/canvas.height,1);canvasWrap.style.width=Math.round(canvas.width*factor)+'px';canvasWrap.style.height=Math.round(canvas.height*factor)+'px';applyTransform();}
   new ResizeObserver(fitCanvas).observe(stage);
   function applyTransform(){canvasWrap.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;$('zoomVal').textContent=Math.round(zoom*100)+'%';}
-  function setZoom(v){zoom=clamp(v,.5,8);if(zoom<=1){panX=0;panY=0;}applyTransform();}
+  function setZoom(v){if(cropMode)return;zoom=clamp(v,.5,8);if(zoom<=1){panX=0;panY=0;}applyTransform();}
   function fit(){zoom=1;panX=panY=0;applyTransform();fitCanvas();}
   $('zoomInBtn').onclick=()=>setZoom(zoom*1.25);$('zoomOutBtn').onclick=()=>setZoom(zoom/1.25);$('zoomResetBtn').onclick=fit;
   $('panToggleBtn').onclick=()=>{panToolActive=!panToolActive;$('panToggleBtn').classList.toggle('active',panToolActive);$('panToggleBtn').setAttribute('aria-pressed',panToolActive);stage.classList.toggle('panning',panToolActive);};
@@ -1225,10 +1310,10 @@
     renderRAF=0;const it=currentItem();
     if(!it){$('imgMeta').textContent=t('noPhoto');histogram(null);$('editCount').textContent='0 adjusted';return;}
     try{
-      renderItemToCanvas(it,preview,previewMax);renderItemToCanvas(it,beforePreview,previewMax,true);showPreview();histogram(preview);
-      const d=outputDims(it),count=Object.values(it.settings).filter(Boolean).length;
+      const shown=cropPreviewItem();renderItemToCanvas(shown,preview,previewMax);renderItemToCanvas(shown,beforePreview,previewMax,true);showPreview();histogram(preview);
+      const d=outputDims(shown),count=Object.values(it.settings).filter(Boolean).length;
       $('imgMeta').replaceChildren();const name=document.createElement('span'),res=document.createElement('span');name.textContent=it.name;name.title=it.name;res.textContent=d.w+' × '+d.h+' px';$('imgMeta').append(name,res);
-      if($('metaRes'))$('metaRes').textContent=d.w+' × '+d.h+' px';if($('metaRot'))$('metaRot').textContent=it.rotation+'°';
+      if($('metaRes'))$('metaRes').textContent=d.w+' × '+d.h+' px';if($('metaRot'))$('metaRot').textContent=it.rotation+'°'+(shown.straighten?' / '+shown.straighten.toFixed(1)+'°':'');
       if($('metaPreset'))$('metaPreset').textContent=it.presetName||t('customStr');
       $('editCount').textContent=count+' adjusted';$('photoStatus').textContent=(activeIndex+1)+' / '+items.length+' · '+(isEdited(it)?'Edited':'Original');
       updateCropReadout();
@@ -1254,31 +1339,53 @@
     $('openBtn').disabled=busy;$('fileInput').disabled=busy;$('cancelJob').disabled=!!job?.cancel;
     $('compareHold').disabled=cropMode;$('compareSplit').disabled=cropMode;
     document.querySelectorAll('.preset-card, .ratio-btn, .slider-val, .slider-reset, .tab-pane input[type=range]').forEach(el=>el.disabled=!has||busy);
-    $('batchCount').textContent='Batch: '+items.length+' · '+items.filter(isEdited).length+' edited';
+    $('batchCount').textContent=items.length+' photos · '+items.filter(isEdited).length+' edited';
+    const idx=activeIndex+1;
+    $('currentPhotoIndex').textContent=has?tr('Editing ','ပြင်နေသောပုံ ')+String(idx).padStart(2,'0')+' / '+String(items.length).padStart(2,'0'):'0 / 0';
+    $('currentPhotoName').textContent=has?currentItem().name:'';$('currentPhotoName').title=has?currentItem().name:'';
+    $('prevPhotoBtn').disabled=!has||activeIndex<=0;$('nextPhotoBtn').disabled=!has||activeIndex>=items.length-1;
+    $('toggleCropFloat').textContent=cropMode?tr('✕ Cancel','✕ ပယ်ဖျက်'):t('freeCrop');$('toggleCropFloat').title=cropMode?'Cancel uncommitted crop / straighten':'Open crop tools';
+    $('straightenFloat').hidden=!cropMode;$('straightenFloat').disabled=!has||busy;
+    $('straightenValue').disabled=!has||busy;$('straightenAngle').disabled=!has||busy;
+    $('cropPreviewBtn').disabled=!has||busy;$('horizonBtn').disabled=!has||busy;$('resetAngleBtn').disabled=!has||busy;
+    const print=!!document.querySelector('.ratio-btn.active')?.dataset.print;
+    $('portraitRatio').disabled=!has||busy||!print;$('landscapeRatio').disabled=!has||busy||!print;
     if(!has){$('photoStatus').textContent='0 photos';$('compareLabel').classList.remove('show');$('splitPosition').classList.remove('show');}
   }
+  function paintRange(rng){
+    const min=Number(rng.min),max=Number(rng.max),v=Number(rng.value),p=100*(v-min)/(max-min),z=100*(clamp(0,min,max)-min)/(max-min);
+    const a=Math.min(p,z),b=Math.max(p,z);rng.style.setProperty('--track-fill','linear-gradient(to right,#30394b 0%,#30394b '+a+'%,#3b82f6 '+a+'%,#60a5fa '+b+'%,#30394b '+b+'%,#30394b 100%)');
+  }
+  function wheelDirection(e){return e.deltaY===0?0:e.deltaY<0?1:-1;}
   function buildSliders(){
     for(const p of ['light','color','skin','effects','colors'])$('pane-'+p).replaceChildren();
     const makeup=$('pane-makeup'),note=makeup.querySelector('.note-box');makeup.replaceChildren(note);
     const skinNote=document.createElement('div');skinNote.className='note-box';skinNote.textContent=tr('Color-based skin mask. Similar orange or brown objects may also be affected.','အသားရောင်ကို ခန့်မှန်းပြင်သည်။ ဆင်တူသော လိမ္မော်/အညိုရောင် ပစ္စည်းများကိုပါ သက်ရောက်နိုင်သည်။');$('pane-skin').append(skinNote);
+    for(const p of ['light','color','skin','makeup','effects','colors']){
+      const hint=document.createElement('div');hint.className='slider-help';hint.textContent=tr('Drag slider or hover it and scroll • Shift = faster','Slider ကို ဖိဆွဲပါ သို့မဟုတ် မောက်ဘီး လှည့်ပါ • Shift = ပိုမြန်');$('pane-'+p).prepend(hint);
+    }
     for(const tool of tools){
       const card=document.createElement('div');card.className='slider-card';card.id='card-'+tool.key;
       const row=document.createElement('div');row.className='slider-top';const label=document.createElement('label');label.htmlFor='rng-'+tool.key;
       if(tool.color){const dot=document.createElement('span');dot.className='swatch';dot.style.background=tool.color;label.append(dot);}
       label.append(document.createTextNode(tool.label[lang]));if(['mkEyePop','mkBrow','mkContour','mkHighlight'].includes(tool.key))label.title='Approximate tonal adjustment; no facial landmark detection';
       const val=document.createElement('input');val.id='val-'+tool.key;val.type='number';val.min=tool.min;val.max=tool.max;val.step=1;val.className='slider-val';val.title='Enter exact value';val.setAttribute('aria-label',tool.label[lang]+' value');row.append(label,val);
-      const bottom=document.createElement('div');bottom.className='slider-bottom';const rng=document.createElement('input');rng.type='range';rng.id='rng-'+tool.key;rng.min=tool.min;rng.max=tool.max;rng.step=1;
+      const bottom=document.createElement('div');bottom.className='slider-bottom';const rng=document.createElement('input');rng.type='range';rng.id='rng-'+tool.key;rng.min=tool.min;rng.max=tool.max;rng.step=1;rng.title='Drag or use mouse wheel (Shift for 5 steps)';rng.setAttribute('aria-label',tool.label[lang]);
       const reset=document.createElement('button');reset.className='slider-reset';reset.textContent='↺';reset.title='Reset '+tool.label[lang];reset.setAttribute('aria-label',reset.title);bottom.append(rng,reset);card.append(row,bottom);$('pane-'+tool.pane).append(card);
       function change(v){const it=currentItem();if(!it||job)return;v=clamp(Math.round(Number(v)||0),tool.min,tool.max);
         if(!sliderSession||sliderSession.key!==tool.key){finishSlider();sliderSession={key:tool.key,before:snapshot([it]),label:tool.label[lang]};}
-        it.settings[tool.key]=v;it.presetName='';rng.value=val.value=v;card.classList.toggle('changed',v!==0);markPreset();scheduleRender();queueThumb(it);updateControlsState();}
-      rng.addEventListener('input',()=>change(rng.value));rng.addEventListener('change',finishSlider);rng.addEventListener('blur',finishSlider);
+        it.settings[tool.key]=v;it.presetName='';rng.value=val.value=v;paintRange(rng);card.classList.toggle('changed',v!==0);markPreset();scheduleRender();queueThumb(it);updateControlsState();}
+      rng.addEventListener('input',()=>change(rng.value));rng.addEventListener('change',finishSlider);rng.addEventListener('blur',finishSlider);rng.addEventListener('pointercancel',finishSlider);
+      // Native click/drag and keyboard are preserved; wheel edits are grouped for Undo.
+      function wheelAdjust(e){if(!currentItem()||job||rng.disabled)return;const dir=wheelDirection(e);if(!dir)return;e.preventDefault();e.stopPropagation();
+        change(Number(rng.value)+dir*(e.shiftKey?5:1));clearTimeout(wheelTimer);wheelTimer=setTimeout(finishSlider,320);}
+      rng.addEventListener('wheel',wheelAdjust,{passive:false});val.addEventListener('wheel',wheelAdjust,{passive:false});
       val.addEventListener('change',()=>{change(val.value);finishSlider();});val.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();val.blur();}});
       reset.onclick=()=>{change(0);finishSlider();};val.ondblclick=()=>{change(0);finishSlider();};
     }
     syncSliders();
   }
-  function syncSliders(){const s=currentItem()?.settings||defaults;tools.forEach(k=>{const rng=$('rng-'+k.key),val=$('val-'+k.key);if(rng){rng.value=val.value=s[k.key];$('card-'+k.key).classList.toggle('changed',!!s[k.key]);}});}
+  function syncSliders(){const s=currentItem()?.settings||defaults;tools.forEach(k=>{const rng=$('rng-'+k.key),val=$('val-'+k.key);if(rng){rng.value=val.value=s[k.key];paintRange(rng);$('card-'+k.key).classList.toggle('changed',!!s[k.key]);}});}
   function markPreset(){const active=currentItem()?.presetName||'';document.querySelectorAll('.preset-card').forEach(b=>{const on=b.dataset.name===active;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});if($('metaPreset'))$('metaPreset').textContent=active||t('customStr');}
   function togglePreset(name,s){const it=currentItem();if(!it||job)return;const off=it.presetName===name;edit([it],name,()=>{it.settings=off?{...defaults}:normalizeSettings(s);it.presetName=off?'':name;});toast(off?t('toastPresetOff'):name+' ✓');}
   function renderPresets(){
@@ -1297,21 +1404,50 @@
   }
   $('presetSearch').oninput=renderPresets;
   function refresh(){syncSliders();markPreset();updateControlsState();scheduleRender();}
-  function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{const v=i18n[lang][el.dataset.i18n];if(typeof v==='string')el.textContent=v;});$('langBtn').textContent=lang==='my'?'🌐 EN':'🌐 MY';$('presetSearch').placeholder=tr('Search presets…','Preset ရှာရန်…');buildSliders();renderPresets();refresh();}
+  function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{const v=i18n[lang][el.dataset.i18n];if(typeof v==='string')el.textContent=v;});$('langBtn').textContent=lang==='my'?'🌐 EN':'🌐 MY';$('presetSearch').placeholder=tr('Search presets…','Preset ရှာရန်…');buildSliders();renderPresets();printInfo();refresh();}
   $('langBtn').onclick=()=>{finishSlider();lang=lang==='my'?'en':'my';applyLanguage();persist();};
   const app=document.querySelector('.app');
   function mobileView(view){app.dataset.mobile=view;document.querySelectorAll('.mobile-switch button').forEach(b=>b.classList.toggle('active',b.dataset.mobile===view));requestAnimationFrame(fitCanvas);}
   document.querySelectorAll('.mobile-switch button').forEach(b=>b.onclick=()=>mobileView(b.dataset.mobile));
   function setPane(p){pane=p;document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.toggle('active',b.dataset.pane===p);b.setAttribute('aria-selected',b.dataset.pane===p);});document.querySelectorAll('.tab-pane').forEach(b=>b.classList.toggle('active',b.id==='pane-'+p));}
   document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{setPane(b.dataset.pane);setCropMode(pane==='crop'&&!!currentItem());});
-  $('resetTabBtn').onclick=()=>{const it=currentItem();if(!it)return;if(pane==='crop'){edit([it],'Reset crop & transform',()=>{it.crop=fullCrop();it.rotation=0;it.flipX=false;});setCropMode(false);}else edit([it],'Reset '+pane,()=>{tools.filter(k=>k.pane===pane).forEach(k=>it.settings[k.key]=0);it.presetName='';});toast('Tab reset');};
-  function updateCropReadout(){const it=currentItem();if(!it)return;const d=outputDims(it);$('cropReadout').textContent=cropMode?Math.round(d.w*draftCrop.w)+' × '+Math.round(d.h*draftCrop.h)+' px':d.w+' × '+d.h+' px';}
-  function ratioNorm(){if(ratioLock==='free')return null;const [a,b]=ratioLock.split(':').map(Number),d=outputDims(currentItem());return (a/b)/(d.w/d.h);}
-  function centerDraft(){const asp=ratioNorm();let w=.86,h=.86;if(asp){w=Math.min(.86,.86*asp);h=w/asp;}draftCrop={x:(1-w)/2,y:(1-h)/2,w,h};positionCropBox();}
-  function setCropMode(on){cropMode=!!on&&!!currentItem();$('cropOverlay').classList.toggle('active',cropMode);$('toggleCropFloat').classList.toggle('active',cropMode);if(cropMode){stopCmp();split=false;$('compareSplit').classList.remove('active');showPreview();fit();centerDraft();}updateControlsState();updateCropReadout();}
+  $('resetTabBtn').onclick=()=>{const it=currentItem();if(!it)return;if(pane==='crop'){edit([it],'Reset crop & transform',()=>{it.crop=fullCrop();it.rotation=0;it.straighten=0;it.flipX=false;});setCropMode(false);}else edit([it],'Reset '+pane,()=>{tools.filter(k=>k.pane===pane).forEach(k=>it.settings[k.key]=0);it.presetName='';});toast('Tab reset');};
+  const activeRatioButton=()=>document.querySelector('.ratio-btn.active');
+  function activeRatio(){if(ratioLock==='free')return null;const [a,b]=ratioLock.split(':').map(Number);let r=a/b;if(activeRatioButton()?.dataset.print)r=printOrientation==='landscape'?Math.max(r,1/r):Math.min(r,1/r);return r;}
+  function printInfo(){
+    const btn=activeRatioButton(),d=btn?.dataset.print;
+    $('portraitRatio').classList.toggle('active',printOrientation==='portrait');$('landscapeRatio').classList.toggle('active',printOrientation==='landscape');
+    $('portraitRatio').setAttribute('aria-pressed',printOrientation==='portrait');$('landscapeRatio').setAttribute('aria-pressed',printOrientation==='landscape');
+    if(!d){$('printSizeInfo').textContent=tr('Print ratios only; output pixels depend on the photo.','Print အချိုးသာဖြစ်ပြီး pixel အရွယ်အစားသည် မူရင်းပုံပေါ် မူတည်ပါသည်။');return;}
+    let sizes={'A4':'210 × 297 mm','A3':'297 × 420 mm','5×7':'5 × 7 in','4×6':'4 × 6 in'};let size=sizes[d];if(printOrientation==='landscape'){const m=size.match(/^(.+) × (.+) (mm|in)$/);if(m)size=m[2]+' × '+m[1]+' '+m[3];}
+    $('printSizeInfo').textContent=d+' · '+size+' · '+(printOrientation==='landscape'?'Landscape':'Portrait')+' (ratio)';
+  }
+  function updateCropReadout(){const it=cropPreviewItem();if(!it){$('cropReadout').textContent='—';return;}const d=outputDims(it);$('cropReadout').textContent=cropMode?Math.max(1,Math.round(d.w*draftCrop.w))+' × '+Math.max(1,Math.round(d.h*draftCrop.h))+' px':d.w+' × '+d.h+' px';}
+  function ratioNorm(){const r=activeRatio(),it=cropPreviewItem();if(!r||!it)return null;const d=getRotatedDims(it);return r/((d.w*it.crop.w)/(d.h*it.crop.h));}
+  function centerDraft(){const asp=ratioNorm();let w=1,h=1;if(asp){w=Math.min(1,asp);h=w/asp;}draftCrop={x:(1-w)/2,y:(1-h)/2,w,h};positionCropBox();}
+  function syncAngleControls(){const a=cropMode?draftAngle:(currentItem()?.straighten||0);$('straightenAngle').value=$('straightenValue').value=Number(a).toFixed(1);paintRange($('straightenAngle'));$('straightenCard').classList.toggle('changed',Math.abs(a)>.001);}
+  function setHorizonMode(on){horizonMode=!!on&&cropMode;horizonDrag=null;$('horizonOverlay').classList.toggle('active',horizonMode);$('horizonLine').style.display='none';$('horizonHint').hidden=!horizonMode;$('horizonHint').textContent=tr('Drag a line along a tilted horizon or vertical edge','စောင်းနေသော မျဉ်း/နံရံအတိုင်း မောက်ဖြင့် ဖိဆွဲပါ');for(const id of ['horizonBtn','straightenFloat']){$(id).classList.toggle('active',horizonMode);$(id).setAttribute('aria-pressed',horizonMode);}}
+  function setCropMode(on){const was=cropMode;cropMode=!!on&&!!currentItem();stage.classList.toggle('crop-active',cropMode);$('cropOverlay').classList.toggle('active',cropMode);$('toggleCropFloat').classList.toggle('active',cropMode);if(cropMode&&!was){draftAngle=currentItem().straighten||0;stopCmp();split=false;$('compareSplit').classList.remove('active');showPreview();fit();centerDraft();}if(!cropMode){setHorizonMode(false);dragState=null;draftAngle=currentItem()?.straighten||0;if(was)scheduleRender();}syncAngleControls();printInfo();updateControlsState();updateCropReadout();}
   function positionCropBox(){const box=$('cropBox');Object.assign(box.style,{left:draftCrop.x*100+'%',top:draftCrop.y*100+'%',width:draftCrop.w*100+'%',height:draftCrop.h*100+'%'});updateCropReadout();}
   $('toggleCropFloat').onclick=()=>{if(cropMode){setCropMode(false);return;}setPane('crop');setCropMode(true);};
-  document.querySelectorAll('.ratio-btn').forEach(b=>b.onclick=()=>{ratioLock=b.dataset.ratio;document.querySelectorAll('.ratio-btn').forEach(o=>o.classList.toggle('active',o===b));if(!cropMode)setCropMode(true);else centerDraft();if(innerWidth<=780)mobileView('photo');});
+  document.querySelectorAll('.ratio-btn').forEach(b=>b.onclick=()=>{if(!currentItem()||job)return;ratioLock=b.dataset.ratio;document.querySelectorAll('.ratio-btn').forEach(o=>o.classList.toggle('active',o===b));if(!cropMode)setCropMode(true);centerDraft();printInfo();updateControlsState();if(innerWidth<=780&&!b.dataset.print)mobileView('photo');});
+  $('cropPreviewBtn').onclick=()=>{if(currentItem()&&!job){if(!cropMode)setCropMode(true);mobileView('photo');}};
+  for(const orientation of ['portrait','landscape'])$(orientation+'Ratio').onclick=()=>{if(!currentItem()||job)return;printOrientation=orientation;if(!cropMode)setCropMode(true);centerDraft();printInfo();};
+  function changeAngle(v){if(!currentItem()||job)return;if(!cropMode){setPane('crop');setCropMode(true);}draftAngle=Math.round(clamp(Number(v)||0,-45,45)*10)/10;syncAngleControls();updateCropReadout();scheduleRender();}
+  $('straightenAngle').oninput=e=>changeAngle(e.target.value);
+  $('straightenValue').onchange=e=>changeAngle(e.target.value);
+  $('straightenValue').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();changeAngle(e.target.value);e.target.blur();}};
+  for(const id of ['straightenAngle','straightenValue'])$(id).addEventListener('wheel',e=>{if(!currentItem()||job)return;const dir=wheelDirection(e);if(!dir)return;e.preventDefault();e.stopPropagation();changeAngle((cropMode?draftAngle:currentItem().straighten||0)+dir*(e.shiftKey?1:.1));},{passive:false});
+  $('resetAngleBtn').onclick=()=>{changeAngle(0);setHorizonMode(false);};
+  function toggleHorizon(){if(!currentItem()||job)return;if(!cropMode){setPane('crop');setCropMode(true);}setHorizonMode(!horizonMode);if(horizonMode&&innerWidth<=780)mobileView('photo');}
+  $('horizonBtn').onclick=toggleHorizon;$('straightenFloat').onclick=toggleHorizon;
+  const horizonOverlay=$('horizonOverlay'),horizonLine=$('horizonLine');
+  function horizonPoint(e){const r=horizonOverlay.getBoundingClientRect();return {x:clamp(e.clientX-r.left,0,r.width),y:clamp(e.clientY-r.top,0,r.height)};}
+  function correctionAngle(dx,dy){let a=Math.atan2(dy,dx)*180/Math.PI;return ((a+45)%90+90)%90-45;}
+  horizonOverlay.addEventListener('pointerdown',e=>{if(!horizonMode||job||e.button!==0)return;e.preventDefault();e.stopPropagation();const p=horizonPoint(e);horizonDrag={id:e.pointerId,start:p};horizonOverlay.setPointerCapture(e.pointerId);Object.assign(horizonLine.style,{display:'block',left:p.x+'px',top:p.y+'px',width:'0px',transform:'rotate(0deg)'});});
+  horizonOverlay.addEventListener('pointermove',e=>{if(horizonDrag?.id!==e.pointerId)return;const p=horizonPoint(e),dx=p.x-horizonDrag.start.x,dy=p.y-horizonDrag.start.y;horizonLine.style.width=Math.hypot(dx,dy)+'px';horizonLine.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';});
+  horizonOverlay.addEventListener('pointerup',e=>{if(horizonDrag?.id!==e.pointerId)return;const p=horizonPoint(e),dx=p.x-horizonDrag.start.x,dy=p.y-horizonDrag.start.y;if(Math.hypot(dx,dy)<12){horizonDrag=null;horizonLine.style.display='none';return;}const correction=correctionAngle(dx,dy);setHorizonMode(false);changeAngle(draftAngle-correction);toast(tr('Straighten preview · Apply when ready','ပုံတည့်အောင်ညှိပြီးပါပြီ။ Apply နှိပ်ပါ။'));});
+  ['pointercancel','lostpointercapture'].forEach(type=>horizonOverlay.addEventListener(type,()=>{horizonDrag=null;horizonLine.style.display='none';}));
   const cropBox=$('cropBox');
   cropBox.addEventListener('pointerdown',e=>{if(!cropMode||job)return;e.stopPropagation();e.preventDefault();cropBox.setPointerCapture(e.pointerId);dragState={id:e.pointerId,handle:e.target.dataset.handle||'move',x:e.clientX,y:e.clientY,rect:canvasWrap.getBoundingClientRect(),orig:{...draftCrop}};});
   cropBox.addEventListener('pointermove',e=>{
@@ -1328,12 +1464,12 @@
     draftCrop={x,y,w,h};positionCropBox();
   });
   ['pointerup','pointercancel','lostpointercapture'].forEach(name=>cropBox.addEventListener(name,()=>dragState=null));
-  function applyCrop(){const it=currentItem();if(!it||!cropMode||job)return;const d=draftCrop;edit([it],'Crop',()=>{const c=it.crop;it.crop={x:c.x+d.x*c.w,y:c.y+d.y*c.h,w:c.w*d.w,h:c.h*d.h};});setCropMode(false);toast(t('toastCropDone'));}
+  function applyCrop(){const it=currentItem();if(!it||!cropMode||job)return;const d={...draftCrop},a=draftAngle;edit([it],'Crop / Straighten',()=>{const c=it.crop;it.straighten=a;it.crop={x:c.x+d.x*c.w,y:c.y+d.y*c.h,w:c.w*d.w,h:c.h*d.h};});setCropMode(false);toast(t('toastCropDone'));}
   $('applyCropBtn').onclick=applyCrop;$('applyCropFloat').onclick=applyCrop;
-  $('clearCropBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Reset crop',()=>it.crop=fullCrop());setCropMode(false);toast(t('toastCropReset'));};
+  $('clearCropBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Reset crop / straighten',()=>{it.crop=fullCrop();it.straighten=0;});setCropMode(false);toast(t('toastCropReset'));};
   $('rotateBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Rotate 90°',()=>{const c=it.crop;it.crop=it.flipX?{x:c.y,y:1-c.x-c.w,w:c.h,h:c.w}:{x:1-c.y-c.h,y:c.x,w:c.h,h:c.w};it.rotation=(it.rotation+90)%360;});setCropMode(false);fit();};
-  $('flipBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Flip horizontal',()=>{it.flipX=!it.flipX;it.crop.x=1-it.crop.x-it.crop.w;});setCropMode(false);};
-  function resetPhoto(it){it.settings={...defaults};it.rotation=0;it.flipX=false;it.crop=fullCrop();it.presetName='';}
+  $('flipBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Flip horizontal',()=>{it.flipX=!it.flipX;it.straighten=-(it.straighten||0);it.crop.x=1-it.crop.x-it.crop.w;});setCropMode(false);};
+  function resetPhoto(it){it.settings={...defaults};it.rotation=0;it.straighten=0;it.flipX=false;it.crop=fullCrop();it.presetName='';}
   $('resetBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Reset photo',()=>resetPhoto(it));setCropMode(false);fit();toast(t('toastResetOne'));};
   $('resetAllBtn').onclick=()=>{if(!items.length||!confirm(tr('Reset all photos? You can undo this.','ပုံအားလုံး Reset လုပ်မလား။ Undo ပြန်လုပ်နိုင်ပါသည်။')))return;edit(items,'Reset all photos',()=>items.forEach(resetPhoto));setCropMode(false);fit();toast(t('toastResetAll'));};
   $('syncAllBtn').onclick=()=>{const it=currentItem();if(!it||items.length<2)return;edit(items,'Sync all adjustments',()=>items.forEach(p=>{p.settings={...it.settings};p.presetName=it.presetName;}));toast(t('toastSynced')(items.length));};
@@ -1342,17 +1478,22 @@
     if(!n)return toast('No visible pixels','warn');function quantile(q){let s=0;for(let i=0;i<256;i++){s+=bins[i];if(s>=n*q)return i;}return 255;}
     const low=quantile(.05),high=quantile(.95),mean=sum/n;
     edit([it],'Auto tone',()=>{Object.assign(it.settings,{exposure:Math.round(clamp(Math.log2(124/Math.max(20,mean))*45,-30,30)),contrast:Math.round(clamp((185-(high-low))*.19,-18,24)),highlights:Math.round(clamp((219-high)*.38,-35,15)),shadows:Math.round(clamp((42-low)*.45,-15,28)),whites:0,blacks:0,vibrance:12});it.presetName='';});toast('Auto tone applied · Fine-tune with sliders');};
-  function selectPhoto(idx){if(idx<0||idx>=items.length)return;finishSlider();activeIndex=idx;stopCmp();setCropMode(false);fit();renderFilmstrip();refresh();mobileView('photo');$('filmList').children[idx]?.scrollIntoView({block:'nearest',inline:'nearest'});}
+  function updateFilmSelection(scroll=false){
+    const list=$('filmList');Array.from(list.children).forEach((el,idx)=>{const active=idx===activeIndex;el.classList.toggle('active',active);el.setAttribute('aria-current',active?'true':'false');el.tabIndex=active?0:-1;});
+    if(scroll&&list.children[activeIndex])list.children[activeIndex].scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
+  }
+  function selectPhoto(idx){if(idx<0||idx>=items.length||idx===activeIndex)return;finishSlider();setCropMode(false);activeIndex=idx;stopCmp();fit();syncAngleControls();updateFilmSelection(true);refresh();mobileView('photo');}
+  $('prevPhotoBtn').onclick=()=>selectPhoto(activeIndex-1);$('nextPhotoBtn').onclick=()=>selectPhoto(activeIndex+1);
   function removePhoto(it){if(job)return;finishSlider();const idx=items.indexOf(it);if(idx<0)return;const selected=currentItem();URL.revokeObjectURL(it.url);items.splice(idx,1);thumbQueue.delete(it);for(const stack of [undoStack,redoStack]){for(const entry of stack){entry.before=entry.before.filter(x=>x.id!==it.id);entry.after=entry.after.filter(x=>x.id!==it.id);}}undoStack=undoStack.filter(e=>e.before.length);redoStack=redoStack.filter(e=>e.before.length);activeIndex=selected===it?Math.min(idx,items.length-1):items.indexOf(selected);
     setCropMode(false);split=false;$('compareSplit').classList.remove('active');stopCmp();fit();renderFilmstrip();refresh();if(!items.length){canvas.width=canvas.height=1;preview.width=preview.height=1;beforePreview.width=beforePreview.height=1;}
   }
   function renderFilmstrip(){const list=$('filmList'),scroll=list.scrollLeft;list.replaceChildren();
-    items.forEach((it,idx)=>{const el=document.createElement('div');el.className='thumb'+(idx===activeIndex?' active':'')+(isEdited(it)?' edited':'');el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Select '+it.name);el.title=it.name;el.dataset.id=it.id;
-      const img=document.createElement('img');img.alt=it.name;img.src=it.thumb||it.url;img.loading='lazy';const badge=document.createElement('div');badge.className='thumb-badge';badge.textContent=isEdited(it)?'✓ '+(it.presetName?.split(' ')[0]||'Edited'):'#'+(idx+1);
-      const rm=document.createElement('button');rm.className='thumb-rm';rm.textContent='×';rm.title='Remove '+it.name;rm.setAttribute('aria-label',rm.title);rm.onclick=e=>{e.stopPropagation();removePhoto(it);};el.append(img,badge,rm);el.onclick=()=>selectPhoto(idx);el.onkeydown=e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectPhoto(idx);}};list.append(el);
-    });list.scrollLeft=scroll;
+    items.forEach((it,idx)=>{const el=document.createElement('div');el.className='thumb'+(idx===activeIndex?' active':'')+(isEdited(it)?' edited':'');el.id='thumb-'+it.id;el.tabIndex=idx===activeIndex?0:-1;el.setAttribute('role','button');el.setAttribute('aria-current',idx===activeIndex?'true':'false');el.setAttribute('aria-label','Photo '+(idx+1)+' of '+items.length+': '+it.name);el.title='#'+(idx+1)+' · '+it.name;el.dataset.id=it.id;
+      const img=document.createElement('img');img.alt=it.name;img.src=it.thumb||it.url;img.loading='lazy';const number=document.createElement('div');number.className='thumb-index';number.textContent=String(idx+1).padStart(2,'0');const badge=document.createElement('div');badge.className='thumb-badge';badge.textContent=isEdited(it)?'✓ Edited':'Original';
+      const rm=document.createElement('button');rm.className='thumb-rm';rm.textContent='×';rm.title='Remove '+it.name;rm.setAttribute('aria-label',rm.title);rm.onclick=e=>{e.stopPropagation();removePhoto(it);};el.append(img,number,badge,rm);el.onclick=()=>selectPhoto(idx);el.onkeydown=e=>{if(e.target!==el)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPhoto(idx);}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();selectPhoto(idx+(e.key==='ArrowLeft'?-1:1));$('filmList').children[activeIndex]?.focus();}};list.append(el);
+    });list.scrollLeft=scroll;updateFilmSelection(true);
   }
-  function updateThumb(it){if(!items.includes(it))return;try{const c=makeCanvas(1,1);renderItemToCanvas(it,c,180);it.thumb=c.toDataURL('image/jpeg',.82);const el=Array.from($('filmList').children).find(x=>x.dataset.id===it.id);if(el){el.querySelector('img').src=it.thumb;el.classList.toggle('edited',!!isEdited(it));el.querySelector('.thumb-badge').textContent=isEdited(it)?'✓ '+(it.presetName?.split(' ')[0]||'Edited'):'#'+(items.indexOf(it)+1);}}catch(e){console.warn('Thumbnail:',e);}}
+  function updateThumb(it){if(!items.includes(it))return;try{const c=makeCanvas(1,1);renderItemToCanvas(it,c,180);it.thumb=c.toDataURL('image/jpeg',.82);const el=$('thumb-'+it.id);if(el){el.querySelector('img').src=it.thumb;el.classList.toggle('edited',!!isEdited(it));el.querySelector('.thumb-badge').textContent=isEdited(it)?'✓ Edited':'Original';}}catch(e){console.warn('Thumbnail:',e);}}
   function queueThumb(it){thumbQueue.add(it);clearTimeout(thumbTimer);thumbTimer=setTimeout(drainThumbs,160);}
   async function drainThumbs(){if(thumbRunning)return;thumbRunning=true;while(thumbQueue.size){if(job){await new Promise(r=>setTimeout(r,200));continue;}const it=thumbQueue.values().next().value;thumbQueue.delete(it);updateThumb(it);await nextFrame();}thumbRunning=false;}
   function decode(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({img,url});img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Unsupported or damaged image'));};img.src=url;});}
@@ -1360,7 +1501,7 @@
     if(job)return toast('Please finish the current job','warn');files=Array.from(files);if(!files.length)return;
     const j=setJob(tr('Importing','ပုံများထည့်နေသည်'),files.length);let added=0,failed=0;
     try{for(let i=0;i<files.length&&!j.cancel;i++){await nextFrame();try{const f=files[i];if(!f.type.startsWith('image/')&&!/\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(f.name))throw Error('Not an image');
-      const {img,url}=await decode(f);if(j.cancel){URL.revokeObjectURL(url);break;}const it={id:'p'+(++seq),name:f.name.replace(/\.[^.]+$/,'')||'Photo',url,img,settings:{...defaults},rotation:0,flipX:false,crop:fullCrop(),presetName:''};items.push(it);queueThumb(it);added++;
+      const {img,url}=await decode(f);if(j.cancel){URL.revokeObjectURL(url);break;}const it={id:'p'+(++seq),name:f.name.replace(/\.[^.]+$/,'')||'Photo',url,img,settings:{...defaults},rotation:0,straighten:0,flipX:false,crop:fullCrop(),presetName:''};items.push(it);queueThumb(it);added++;
       if(activeIndex<0){activeIndex=0;refresh();} }catch(e){failed++;console.warn(e);}updateJob(i+1);}
     }finally{finishJob(added+' added'+(failed?' · '+failed+' failed':'')+(j.cancel?' · cancelled':''));renderFilmstrip();refresh();if(added)mobileView('photo');toast(added+' photo(s) added'+(failed?' · '+failed+' unsupported/damaged':''),failed?'warn':'');}
   }
@@ -1405,7 +1546,7 @@
     }if(offset+centralSize+22>0xffffffff)throw Error('ZIP exceeds 4 GB');return new Blob([...parts,...central,zipHeader(22,[[0,0x06054b50,4],[8,entries.length,2],[10,entries.length,2],[12,centralSize,4],[16,offset,4]])],{type:'application/zip'});
   }
   async function exportPhotos(all){
-    if(job||!currentItem())return;finishSlider();const list=all?[...items]:[currentItem()],opts={format:exportFormat,quality:exportQuality,max:exportMax,batch:batchMode},ext=opts.format==='image/png'?'.png':opts.format==='image/webp'?'.webp':'.jpg';
+    if(job||!currentItem())return;if(cropMode){toast(tr('Apply or cancel the crop before saving','Crop ကို Apply သို့မဟုတ် ပိတ်ပြီးမှ Save လုပ်ပါ'),'warn');return;}finishSlider();const list=all?[...items]:[currentItem()],opts={format:exportFormat,quality:exportQuality,max:exportMax,batch:batchMode},ext=opts.format==='image/png'?'.png':opts.format==='image/webp'?'.webp':'.jpg';
     const j=setJob('Exporting',list.length),entries=[];let succeeded=0,failed=0;
     try{for(let i=0;i<list.length&&!j.cancel;i++){await nextFrame();try{const it=list[i],blob=await encode(it,opts),name=(all?String(i+1).padStart(3,'0')+'_':'')+cleanName(it.name)+'_MGJEN'+ext;
       if(j.cancel)break;if(all&&opts.batch==='zip')entries.push({name,blob});else downloadBlob(blob,name);succeeded++;
@@ -1416,7 +1557,7 @@
   }
   $('saveBtn').onclick=()=>exportPhotos(false);$('saveAllBtn').onclick=()=>exportPhotos(true);
   window.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){for(const id of ['presetModal','settingsModal'])closeModal(id);if(cropMode)setCropMode(false);stopCmp();return;}
+    if(e.key==='Escape'){if(horizonMode){setHorizonMode(false);return;}for(const id of ['presetModal','settingsModal'])closeModal(id);if(cropMode)setCropMode(false);stopCmp();return;}
     if(e.target.matches?.('input,textarea,select')||document.querySelector('.modal.open'))return;
     const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
     if(mod&&k==='z'){e.preventDefault();history(e.shiftKey);return;}if(mod&&k==='y'){e.preventDefault();history(true);return;}
@@ -1424,7 +1565,7 @@
     if(!currentItem()||mod||job||e.target.matches?.('button'))return;
     if(k==='arrowleft')selectPhoto(activeIndex-1);if(k==='arrowright')selectPhoto(activeIndex+1);if(k==='0')fit();if(k==='+'||k==='=')setZoom(zoom*1.25);if(k==='-')setZoom(zoom/1.25);if(k==='c')$('toggleCropFloat').click();if(k==='b')$('compareSplit').click();
   });
-  syncConfig();applyLanguage();renderFilmstrip();updateControlsState();
+  syncConfig();applyLanguage();syncAngleControls();printInfo();renderFilmstrip();updateControlsState();
 })();
 </script>
 </body>

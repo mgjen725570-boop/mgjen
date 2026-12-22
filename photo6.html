@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12151c">
-<title>MGJEN-PHOTO STUDIO v9.1 — Pro Batch Darkroom</title>
+<title>MGJEN-PHOTO STUDIO v9.2 — Pro Batch Darkroom</title>
 <style>
   :root {
     --bg: #0b0d11;
@@ -560,7 +560,7 @@
   .top-actions { flex-wrap:wrap; }
   .brand { letter-spacing:.35px; }
   .stage { padding:22px 16px 64px; touch-action:none; }
-  .canvas-wrap { max-width:none; max-height:none; flex:none; border-radius:2px; transition:none; }
+  .canvas-wrap { max-width:none; max-height:none; flex:none; border-radius:2px; transition:none; will-change:transform; }
   #canvas { display:block; max-width:none; max-height:none; width:100%; height:100%; }
   .stage-float { max-width:calc(100% - 12px); width:max-content; border-radius:12px; flex-wrap:wrap; justify-content:center; bottom:8px; }
   .stage.dragover::after { content:"Drop images to add"; position:absolute; inset:6px; display:grid; place-items:center; background:rgba(59,130,246,.24); border:2px dashed #93c5fd; border-radius:14px; z-index:20; pointer-events:none; font-weight:700; }
@@ -699,7 +699,7 @@
 <header class="topbar">
   <div class="brand">
     <span>📷 MGJEN-PHOTO STUDIO</span>
-    <span class="badge">v9.1 PRO</span>
+    <span class="badge">v9.2 PRO</span>
   </div>
   <div class="top-meta" id="imgMeta">
     <span data-i18n="noPhoto">ပုံမရွေးရသေးပါ</span>
@@ -730,6 +730,23 @@
     </div>
     <input class="preset-filter" id="presetSearch" type="search" placeholder="Search presets…" aria-label="Search presets">
     <div class="scroll-area" id="presetScroll"></div>
+    <section class="logo-panel" style="padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)">
+      <div style="font-weight:800;margin-bottom:8px">🏷️ LOGO WATERMARK · Batch Preset</div>
+      <input id="logoFile" type="file" accept="image/*" style="display:none">
+      <button class="btn primary" id="logoChooseBtn" style="width:100%;justify-content:center">📂 Logo ပုံထည့်ရန်</button>
+      <div id="logoStatus" style="font-size:10px;color:var(--muted);margin:6px 0">Logo မရွေးရသေးပါ</div>
+      <label style="display:block;font-size:11px;margin:6px 0">အရွယ်အစား <b id="logoSizeVal">15%</b></label>
+      <input id="logoSize" type="range" min="3" max="60" value="15" style="width:100%">
+      <label style="display:block;font-size:11px;margin:6px 0">ဘယ် / ညာ <b id="logoXVal">90%</b></label>
+      <input id="logoX" type="range" min="0" max="100" value="90" style="width:100%">
+      <label style="display:block;font-size:11px;margin:6px 0">အပေါ် / အောက် <b id="logoYVal">90%</b></label>
+      <input id="logoY" type="range" min="0" max="100" value="90" style="width:100%">
+      <label style="display:block;font-size:11px;margin:6px 0">မြင်သာမှု <b id="logoOpacityVal">100%</b></label>
+      <input id="logoOpacity" type="range" min="10" max="100" value="100" style="width:100%">
+      <button class="btn save" id="logoApplyBtn" style="width:100%;justify-content:center;margin-top:8px">✓ Apply Logo Preset to ALL Photos</button>
+      <button class="btn" id="logoClearBtn" style="width:100%;justify-content:center;margin-top:5px">✕ Logo ဖြုတ်ရန်</button>
+      <div style="font-size:10px;color:var(--muted);margin-top:5px">Logo ကို Preview မှာမြင်ရပြီး Save / Save All ထုတ်ယူရာတွင် ပုံအားလုံးပေါ် တပ်ဆင်ပေးမည်။</div>
+    </section>
   </aside>
 
   <!-- Center: Canvas + Filmstrip -->
@@ -909,10 +926,10 @@
         <option value="0">Original</option>
       </select>
     </div>
-    <div class="setting-row"><label>Batch download</label><select id="batchMode"><option value="zip">ZIP archive</option><option value="individual">Separate files</option></select></div>
+    <div class="setting-row"><label>Save All location</label><select id="batchMode"><option value="folder">Choose PC folder (recommended)</option><option value="individual">Separate image downloads</option></select></div>
     <div class="setting-row"><label>Preview quality</label><select id="previewQuality"><option value="1000">Fast</option><option value="1600" selected>Balanced</option><option value="2400">High</option></select></div>
     <div class="about-card">
-      <strong style="color:#fff;">MGJEN-PHOTO STUDIO v9.1 PRO</strong><br>
+      <strong style="color:#fff;">MGJEN-PHOTO STUDIO v9.2 PRO</strong><br>
       <span data-i18n="creatorLabel">ဖန်တီးသူ</span> - <b style="color:#f9a8d4;">MgJen</b><br>
       <span data-i18n="aboutDesc">Zoom/Pan, Makeup Effects, Football Action Presets, Wedding Presets, Color Channels နှင့် Batch Sync ပါဝင်ပါသည်။</span>
     <p style="color:var(--muted);font-size:11px;margin:10px 0 0">Shortcuts: Ctrl/⌘ + O (open), S (save), Z (undo), Shift + Z (redo); ←/→ photos, B compare, C crop, 0 fit. Photos are processed locally. Original-size export depends on browser memory; metadata is not retained.</p>
@@ -1155,10 +1172,11 @@
   let exportQuality=clamp(Number(config.quality)||.94,.6,1);
   let exportMax=[0,1200,1920,2400,3600].includes(config.max)?config.max:3600;
   let previewMax=[1000,1600,2400].includes(config.preview)?config.preview:1600;
-  let batchMode=config.batch==='individual'?'individual':'zip';
+  let batchMode=config.batch==='individual'?'individual':'folder';
   let items=[], activeIndex=-1, comparing=false, split=false, cropMode=false, ratioLock='free', draftCrop=fullCrop(), draftAngle=0, printOrientation='portrait', horizonMode=false, horizonDrag=null;
   let pane='light', zoom=1, panX=0, panY=0, panToolActive=false, panDrag=null, dragState=null;
   let job=null, renderRAF=0, thumbTimer=0, thumbQueue=new Set(), thumbRunning=false, seq=0;
+  let renderVersion=0, settleTimer=0, lastInputTime=0, paintedVersion=-1, paintedFull=false, paintedItem=null;
   let undoStack=[],redoStack=[],sliderSession=null,wheelTimer=0;
   const tr=(en,my)=>lang==='my'?my:en;
   const t=key=>i18n[lang][key]??key;
@@ -1274,13 +1292,154 @@
     if(s.blur){const blurred=blurRGB(d,w,h,Math.max(1,s.blur*scale));for(let i=0;i<d.length;i+=4){d[i]=blurred[i];d[i+1]=blurred[i+1];d[i+2]=blurred[i+2];}}
     ctx.putImageData(img,0,0);
   }
-  function renderItemToCanvas(it,target,maxSide=previewMax,original=false){const ctx=drawGeometry(it,target,maxSide);if(!original)processPixels(ctx,target.width,target.height,it.settings);return {w:target.width,h:target.height};}
+  function renderItemToCanvas(it,target,maxSide=previewMax,original=false){const ctx=drawGeometry(it,target,maxSide);if(!original){processPixels(ctx,target.width,target.height,it.settings);drawLogo(ctx,target.width,target.height);}return {w:target.width,h:target.height};}
   const preview=makeCanvas(1,1),beforePreview=makeCanvas(1,1);
+  // Two latest-only background queues: fast interaction is never blocked by a full-quality render.
+  // Blob workers keep this a single, completely offline HTML file (no CDN or extra scripts).
+  const workerSource=[
+    'const clamp='+clamp.toString()+';',
+    hsl.toString(),rgb.toString(),'const hueWeight='+hueWeight.toString()+';',
+    'const skinWeight='+skinWeight.toString()+';',
+    'const channels='+JSON.stringify(channels)+';',blurRGB.toString(),processPixels.toString(),
+    `let base=null;
+    self.onmessage=({data:m})=>{
+      try {
+        if(m.source) base=new Uint8ClampedArray(m.source);
+        if(!base||base.length!==m.w*m.h*4)throw Error('Missing preview pixels');
+        const image={data:new Uint8ClampedArray(base)};
+        processPixels({getImageData:()=>image,putImageData:()=>{}},m.w,m.h,m.settings);
+        self.postMessage({version:m.version,buffer:image.data.buffer},[image.data.buffer]);
+      }catch(e){self.postMessage({version:m.version,error:e.message||'Preview worker failed'});}
+    };`
+  ].join('\n');
+  function makeLane(full){
+    const lane={full,worker:null,base:makeCanvas(1,1),baseKey:'',sentKey:'',active:null,pending:null,timer:0,liveSize:640,slowFrames:0};
+    try{
+      const url=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));
+      try{lane.worker=new Worker(url);}finally{URL.revokeObjectURL(url);}
+      lane.worker.onmessage=e=>completePreview(lane,e.data);
+      lane.worker.onerror=e=>{e.preventDefault();disableWorker(lane);};
+      lane.worker.onmessageerror=()=>disableWorker(lane);
+    }catch(e){console.warn('Preview worker unavailable:',e);}
+    return lane;
+  }
+  const liveLane=makeLane(false),fullLane=makeLane(true);
+  function geometryKey(it){return [it.id,it.rotation,it.straighten||0,it.flipX,it.crop.x,it.crop.y,it.crop.w,it.crop.h].join('|');}
+  function previewRequest(full){
+    const it=cropPreviewItem();if(!it)return null;
+    const limit=liveLane.worker?liveLane.liveSize:420;
+    return {version:renderVersion,key:geometryKey(it),it:{...it,crop:{...it.crop},settings:{...it.settings}},maxSide:full?previewMax:Math.min(previewMax,limit),full};
+  }
+  function sourceFor(lane,request){
+    const key=request.key+'|'+request.maxSide;
+    if(lane.baseKey!==key){drawGeometry(request.it,lane.base,request.maxSide);lane.baseKey=key;}
+    return key;
+  }
+  function copyOriginal(source){
+    if(beforePreview.width!==source.width)beforePreview.width=source.width;
+    if(beforePreview.height!==source.height)beforePreview.height=source.height;
+    const ctx=beforePreview.getContext('2d');ctx.clearRect(0,0,source.width,source.height);ctx.drawImage(source,0,0);
+  }
+  function paintPreview(lane,request,buffer){
+    const it=cropPreviewItem();
+    if(!it||geometryKey(it)!==request.key||request.version<paintedVersion||
+       (request.version===paintedVersion&&paintedFull&&!request.full)||
+       (request.full&&request.version!==renderVersion))return;
+    const w=lane.base.width,h=lane.base.height;
+    if(preview.width!==w)preview.width=w;if(preview.height!==h)preview.height=h;
+    const ctx=preview.getContext('2d');
+    if(buffer)ctx.putImageData(new ImageData(new Uint8ClampedArray(buffer),w,h),0,0);
+    else{ctx.clearRect(0,0,w,h);ctx.drawImage(lane.base,0,0);}
+    drawLogo(ctx,w,h);copyOriginal(lane.base);
+    paintedVersion=request.version;paintedFull=request.full;paintedItem=it.id;
+    showPreview();queueHistogram(request.full);
+  }
+  function pumpPreview(lane){
+    if(lane.active||lane.timer||!lane.pending)return;
+    const request=lane.pending;lane.pending=null;
+    const shown=cropPreviewItem();if(!shown||request.version!==renderVersion||geometryKey(shown)!==request.key)return;
+    try{
+      const key=sourceFor(lane,request),w=lane.base.width,h=lane.base.height;
+      // Show the selected photo immediately, rather than leaving the preceding photo onscreen.
+      if(paintedItem!==request.it.id){copyOriginal(lane.base);if(preview.width!==w)preview.width=w;if(preview.height!==h)preview.height=h;const ctx=preview.getContext('2d');ctx.clearRect(0,0,w,h);ctx.drawImage(lane.base,0,0);drawLogo(ctx,w,h);paintedItem=request.it.id;showPreview();}
+      if(!Object.values(request.it.settings).some(Boolean)){paintPreview(lane,request,null);return;}
+      lane.active={request,start:performance.now()};
+      if(lane.worker){
+        const msg={version:request.version,w,h,settings:request.it.settings};
+        if(lane.sentKey!==key){
+          msg.source=new Uint8ClampedArray(lane.base.getContext('2d').getImageData(0,0,w,h).data).buffer;
+          lane.worker.postMessage(msg,[msg.source]);lane.sentKey=key;
+        }else lane.worker.postMessage(msg);
+      }else{
+        // Older browsers still get a small live preview; only refine after interaction stops.
+        lane.timer=setTimeout(()=>{
+          lane.timer=0;
+          if(request.version!==renderVersion){lane.active=null;pumpPreview(lane);return;}
+          try{const ctx=lane.base.getContext('2d'),image=ctx.getImageData(0,0,w,h);
+            processPixels({getImageData:()=>image,putImageData:()=>{}},w,h,request.it.settings);
+            completePreview(lane,{version:request.version,buffer:image.data.buffer});
+          }catch(e){completePreview(lane,{version:request.version,error:e.message});}
+        },0);
+      }
+    }catch(e){lane.active=null;if(lane.worker){disableWorker(lane);return;}status('Preview error');toast(e.message||'Preview failed','error');}
+  }
+  function disableWorker(lane){
+    lane.worker?.terminate();lane.worker=null;lane.sentKey='';
+    lane.active=null;lane.pending=null;if(lane.full){clearTimeout(settleTimer);settleTimer=setTimeout(()=>enqueuePreview(fullLane),180);}else{lane.pending=previewRequest(false);pumpPreview(lane);}
+  }
+  function completePreview(lane,result){
+    const active=lane.active;if(!active||active.request.version!==result.version)return;
+    const {request,start}=active;lane.active=null;
+    if(result.error){if(lane.worker){disableWorker(lane);return;}status('Preview error');toast(result.error,'error');}
+    else{
+      // Adapt live resolution to the actual machine's processing speed.
+      if(!lane.full&&lane.worker){const ms=performance.now()-start;lane.slowFrames=ms>45?lane.slowFrames+1:0;if(lane.slowFrames>=2){lane.liveSize=Math.max(400,Math.round(lane.liveSize*.85/40)*40);lane.slowFrames=0;}}
+      paintPreview(lane,request,result.buffer);
+    }
+    pumpPreview(lane);
+  }
+  function enqueuePreview(lane){lane.pending=previewRequest(lane.full);pumpPreview(lane);}
+  let histogramTimer=0,lastHistogram=0;
+  function queueHistogram(full=false){
+    clearTimeout(histogramTimer);const run=()=>{lastHistogram=performance.now();histogram(currentItem()?preview:null);};
+    if(full||performance.now()-lastHistogram>120)run();else histogramTimer=setTimeout(run,120);
+  }
+  // Global logo watermark preset; stored locally and applied at render/export time.
+  let logoImage=null, logoObjectUrl='', logoPreset={enabled:false,size:15,x:90,y:90,opacity:100};
+  function syncLogoControls(){
+    for(const [id,key] of [['logoSize','size'],['logoX','x'],['logoY','y'],['logoOpacity','opacity']]){
+      if($(id)){$(id).value=logoPreset[key];$(id+'Val').textContent=logoPreset[key]+'%';}
+    }
+    if($('logoStatus'))$('logoStatus').textContent=logoImage?'Logo loaded · '+(logoPreset.enabled?'Preset ON':'Ready · Apply to all photos'):'Logo မရွေးရသေးပါ';
+    if($('logoApplyBtn'))$('logoApplyBtn').disabled=!logoImage||!items.length;
+  }
+  function drawLogo(ctx,w,h){
+    if(!logoImage||!logoPreset.enabled)return;
+    const targetW=w*logoPreset.size/100, ratio=logoImage.naturalHeight/Math.max(1,logoImage.naturalWidth);
+    const targetH=targetW*ratio, margin=Math.max(0,Math.min(w,h)*.015);
+    const cx=w*logoPreset.x/100, cy=h*logoPreset.y/100;
+    const x=Math.max(0,Math.min(w-targetW,cx-targetW/2)), y=Math.max(0,Math.min(h-targetH,cy-targetH/2));
+    ctx.save();ctx.globalAlpha=logoPreset.opacity/100;ctx.drawImage(logoImage,x,y,targetW,targetH);ctx.restore();
+  }
+  $('logoChooseBtn').onclick=()=>$('logoFile').click();
+  $('logoFile').onchange=async e=>{
+    const f=e.target.files?.[0];e.target.value='';if(!f)return;
+    if(logoObjectUrl)URL.revokeObjectURL(logoObjectUrl);
+    logoObjectUrl=URL.createObjectURL(f);
+    try{const im=new Image();im.decoding='async';im.src=logoObjectUrl;await im.decode();logoImage=im;logoPreset.enabled=false;syncLogoControls();scheduleRender();toast('Logo loaded ✓');}
+    catch(err){logoImage=null;syncLogoControls();toast('Logo ပုံဖတ်မရပါ','error');}
+  };
+  for(const [id,key] of [['logoSize','size'],['logoX','x'],['logoY','y'],['logoOpacity','opacity']]){
+    $(id).addEventListener('input',()=>{logoPreset[key]=Number($(id).value);syncLogoControls();scheduleRender();});
+  }
+  $('logoApplyBtn').onclick=()=>{if(!logoImage||!items.length)return;logoPreset.enabled=true;syncLogoControls();scheduleRender();toast('Logo preset applied to '+items.length+' photos ✓');};
+  $('logoClearBtn').onclick=()=>{logoPreset.enabled=false;syncLogoControls();scheduleRender();toast('Logo removed from exports');};
+
   function histogram(source){
     const h=$('histogram'),ctx=h.getContext('2d');ctx.clearRect(0,0,h.width,h.height);
     ctx.strokeStyle='#273143';for(let i=1;i<4;i++){const x=i*h.width/4;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h.height);ctx.stroke();}
     if(!source)return;
-    const small=makeCanvas(160,Math.max(1,Math.round(160*source.height/source.width)));if(small.height>320)small.height=320;
+    const small=histogram.small||(histogram.small=makeCanvas(160,1));const sh=Math.min(320,Math.max(1,Math.round(160*source.height/source.width)));if(small.height!==sh)small.height=sh;
     const c=small.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0,small.width,small.height);const d=c.getImageData(0,0,small.width,small.height).data;
     const bins=[new Uint32Array(64),new Uint32Array(64),new Uint32Array(64)];
     for(let i=0;i<d.length;i+=4)if(d[i+3])for(let k=0;k<3;k++)bins[k][d[i+k]>>2]++;
@@ -1288,38 +1447,52 @@
     bins.forEach((bin,k)=>{ctx.beginPath();ctx.moveTo(0,h.height);bin.forEach((n,i)=>ctx.lineTo(i*h.width/63,h.height-2-Math.sqrt(n/max)*(h.height-4)));ctx.lineTo(h.width,h.height);ctx.closePath();ctx.fillStyle=['rgba(248,83,97,.57)','rgba(56,212,130,.52)','rgba(78,140,255,.62)'][k];ctx.fill();});ctx.globalCompositeOperation='source-over';
   }
   function fitCanvas(){if(!currentItem()||!stage.clientWidth||!canvas.width)return;const css=getComputedStyle(stage),aw=Math.max(1,stage.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)),ah=Math.max(1,stage.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom));
-    const factor=Math.min(aw/canvas.width,ah/canvas.height,1);canvasWrap.style.width=Math.round(canvas.width*factor)+'px';canvasWrap.style.height=Math.round(canvas.height*factor)+'px';applyTransform();}
+    const d=outputDims(cropPreviewItem()),res=Math.min(1,previewMax/Math.max(d.w,d.h)),w=d.w*res,h=d.h*res;
+    const factor=Math.min(aw/w,ah/h,1);canvasWrap.style.width=Math.round(w*factor)+'px';canvasWrap.style.height=Math.round(h*factor)+'px';applyTransform();}
   new ResizeObserver(fitCanvas).observe(stage);
   function applyTransform(){canvasWrap.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;$('zoomVal').textContent=Math.round(zoom*100)+'%';}
   function setZoom(v){if(cropMode)return;zoom=clamp(v,.5,8);if(zoom<=1){panX=0;panY=0;}applyTransform();}
   function fit(){zoom=1;panX=panY=0;applyTransform();fitCanvas();}
   $('zoomInBtn').onclick=()=>setZoom(zoom*1.25);$('zoomOutBtn').onclick=()=>setZoom(zoom/1.25);$('zoomResetBtn').onclick=fit;
   $('panToggleBtn').onclick=()=>{panToolActive=!panToolActive;$('panToggleBtn').classList.toggle('active',panToolActive);$('panToggleBtn').setAttribute('aria-pressed',panToolActive);stage.classList.toggle('panning',panToolActive);};
-  stage.addEventListener('wheel',e=>{if(!currentItem()||cropMode||e.target.closest('.stage-float'))return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:1/1.12));},{passive:false});
+  let transformRAF=0;
+  function scheduleZoom(v){zoom=clamp(v,.5,8);if(zoom<=1)panX=panY=0;if(!transformRAF)transformRAF=requestAnimationFrame(()=>{transformRAF=0;applyTransform();});}
+  stage.addEventListener('wheel',e=>{if(!currentItem()||cropMode||e.target.closest('.stage-float')||!e.deltaY)return;e.preventDefault();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1);
+    scheduleZoom(zoom*Math.exp(clamp(-delta*.00125,-.55,.55)));},{passive:false});
   stage.addEventListener('pointerdown',e=>{if(!currentItem()||cropMode||e.target.closest('button,input,.crop-overlay')||e.button!==0)return;if(!panToolActive&&!e.altKey&&zoom<=1)return;panDrag={id:e.pointerId,x:e.clientX-panX,y:e.clientY-panY};stage.setPointerCapture(e.pointerId);stage.classList.add('grabbing');});
   stage.addEventListener('pointermove',e=>{if(panDrag?.id!==e.pointerId)return;panX=e.clientX-panDrag.x;panY=e.clientY-panDrag.y;applyTransform();});
   function endPan(){panDrag=null;stage.classList.remove('grabbing');}
   stage.addEventListener('pointerup',endPan);stage.addEventListener('pointercancel',endPan);stage.addEventListener('lostpointercapture',endPan);
-  function showPreview(){if(!currentItem())return;const w=preview.width,h=preview.height;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
-    ctx.drawImage(comparing?beforePreview:preview,0,0);
-    if(split&&!comparing){const x=Math.round(w*Number($('splitPosition').value)/100);if(x>0)ctx.drawImage(beforePreview,0,0,x,h,0,0,x,h);}
+  let fittedKey='';
+  function showPreview(){if(!currentItem())return;const w=preview.width,h=preview.height;
+    if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,w,h);ctx.drawImage(comparing?beforePreview:preview,0,0,w,h);
+    if(split&&!comparing){const ratio=Number($('splitPosition').value)/100,x=Math.round(w*ratio);if(x>0)ctx.drawImage(beforePreview,0,0,beforePreview.width*ratio,beforePreview.height,0,0,x,h);}
     $('splitLine').style.left=$('splitPosition').value+'%';$('splitLine').classList.toggle('show',split&&!comparing);
-    $('splitPosition').classList.toggle('show',split);$('compareLabel').classList.toggle('show',split||comparing);$('compareLabel').textContent=comparing?'BEFORE · Original tones':'BEFORE  |  AFTER';fitCanvas();
+    $('splitPosition').classList.toggle('show',split);$('compareLabel').classList.toggle('show',split||comparing);$('compareLabel').textContent=comparing?'BEFORE · Original tones':'BEFORE  |  AFTER';
+    const key=geometryKey(cropPreviewItem())+'|'+previewMax;if(key!==fittedKey){fittedKey=key;fitCanvas();}
+  }
+  function updatePreviewMeta(it){
+    const shown=cropPreviewItem(),d=outputDims(shown),count=Object.values(it.settings).filter(Boolean).length,dim=d.w+' × '+d.h+' px';
+    const meta=$('imgMeta');if(meta.children.length!==2||meta.firstElementChild.textContent!==it.name||meta.lastElementChild.textContent!==dim){const name=document.createElement('span'),res=document.createElement('span');name.textContent=it.name;name.title=it.name;res.textContent=dim;meta.replaceChildren(name,res);}
+    const setText=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
+    setText('metaRes',dim);setText('metaRot',it.rotation+'°'+(shown.straighten?' / '+shown.straighten.toFixed(1)+'°':''));
+    setText('metaPreset',it.presetName||t('customStr'));setText('editCount',count+' adjusted');setText('photoStatus',(activeIndex+1)+' / '+items.length+' · '+(isEdited(it)?'Edited':'Original'));
+    updateCropReadout();
   }
   function renderCanvas(){
     renderRAF=0;const it=currentItem();
-    if(!it){$('imgMeta').textContent=t('noPhoto');histogram(null);$('editCount').textContent='0 adjusted';return;}
-    try{
-      const shown=cropPreviewItem();renderItemToCanvas(shown,preview,previewMax);renderItemToCanvas(shown,beforePreview,previewMax,true);showPreview();histogram(preview);
-      const d=outputDims(shown),count=Object.values(it.settings).filter(Boolean).length;
-      $('imgMeta').replaceChildren();const name=document.createElement('span'),res=document.createElement('span');name.textContent=it.name;name.title=it.name;res.textContent=d.w+' × '+d.h+' px';$('imgMeta').append(name,res);
-      if($('metaRes'))$('metaRes').textContent=d.w+' × '+d.h+' px';if($('metaRot'))$('metaRot').textContent=it.rotation+'°'+(shown.straighten?' / '+shown.straighten.toFixed(1)+'°':'');
-      if($('metaPreset'))$('metaPreset').textContent=it.presetName||t('customStr');
-      $('editCount').textContent=count+' adjusted';$('photoStatus').textContent=(activeIndex+1)+' / '+items.length+' · '+(isEdited(it)?'Edited':'Original');
-      updateCropReadout();
-    }catch(e){status('Preview error');toast(e.message||'Preview failed','error');}
+    if(!it){paintedItem=null;fittedKey='';$('imgMeta').textContent=t('noPhoto');histogram(null);$('editCount').textContent='0 adjusted';return;}
+    updatePreviewMeta(it);enqueuePreview(liveLane);
   }
-  function scheduleRender(){if(!renderRAF)renderRAF=requestAnimationFrame(renderCanvas);}
+  function scheduleRender(){
+    renderVersion++;lastInputTime=performance.now();clearTimeout(settleTimer);
+    // Drop obsolete queued renders, but let a running live frame finish.
+    liveLane.pending=null;fullLane.pending=null;
+    if(!renderRAF)renderRAF=requestAnimationFrame(renderCanvas);
+    settleTimer=setTimeout(()=>{if(currentItem())enqueuePreview(fullLane);},180);
+  }
   const holdBtn=$('compareHold');
   function startCmp(){if(!currentItem()||cropMode)return;comparing=true;holdBtn.classList.add('active');showPreview();}
   function stopCmp(){if(!comparing)return;comparing=false;holdBtn.classList.remove('active');showPreview();}
@@ -1373,12 +1546,19 @@
       const bottom=document.createElement('div');bottom.className='slider-bottom';const rng=document.createElement('input');rng.type='range';rng.id='rng-'+tool.key;rng.min=tool.min;rng.max=tool.max;rng.step=1;rng.title='Drag or use mouse wheel (Shift for 5 steps)';rng.setAttribute('aria-label',tool.label[lang]);
       const reset=document.createElement('button');reset.className='slider-reset';reset.textContent='↺';reset.title='Reset '+tool.label[lang];reset.setAttribute('aria-label',reset.title);bottom.append(rng,reset);card.append(row,bottom);$('pane-'+tool.pane).append(card);
       function change(v){const it=currentItem();if(!it||job)return;v=clamp(Math.round(Number(v)||0),tool.min,tool.max);
+        if(v===it.settings[tool.key]){rng.value=val.value=v;return;}
         if(!sliderSession||sliderSession.key!==tool.key){finishSlider();sliderSession={key:tool.key,before:snapshot([it]),label:tool.label[lang]};}
-        it.settings[tool.key]=v;it.presetName='';rng.value=val.value=v;paintRange(rng);card.classList.toggle('changed',v!==0);markPreset();scheduleRender();queueThumb(it);updateControlsState();}
+        const hadPreset=!!it.presetName;it.settings[tool.key]=v;it.presetName='';rng.value=val.value=v;paintRange(rng);card.classList.toggle('changed',v!==0);
+        if(hadPreset)markPreset();scheduleRender();queueThumb(it);}
       rng.addEventListener('input',()=>change(rng.value));rng.addEventListener('change',finishSlider);rng.addEventListener('blur',finishSlider);rng.addEventListener('pointercancel',finishSlider);
       // Native click/drag and keyboard are preserved; wheel edits are grouped for Undo.
+      let wheelRemainder=0,lastWheel=0;
       function wheelAdjust(e){if(!currentItem()||job||rng.disabled)return;const dir=wheelDirection(e);if(!dir)return;e.preventDefault();e.stopPropagation();
-        change(Number(rng.value)+dir*(e.shiftKey?5:1));clearTimeout(wheelTimer);wheelTimer=setTimeout(finishSlider,320);}
+        const now=performance.now();if(now-lastWheel>320||Math.sign(wheelRemainder)!==dir)wheelRemainder=0;lastWheel=now;
+        const delta=Math.abs(e.deltaY);const magnitude=e.deltaMode===1?Math.max(1,delta/3):e.deltaMode===2?Math.max(1,delta*10):delta>=40?Math.max(1,delta/100):delta/40;
+        wheelRemainder+=dir*Math.min(30,magnitude)*(e.shiftKey?5:1);
+        const steps=Math.trunc(wheelRemainder);wheelRemainder-=steps;
+        if(steps){change(Number(rng.value)+steps);clearTimeout(wheelTimer);wheelTimer=setTimeout(finishSlider,320);}}
       rng.addEventListener('wheel',wheelAdjust,{passive:false});val.addEventListener('wheel',wheelAdjust,{passive:false});
       val.addEventListener('change',()=>{change(val.value);finishSlider();});val.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();val.blur();}});
       reset.onclick=()=>{change(0);finishSlider();};val.ondblclick=()=>{change(0);finishSlider();};
@@ -1494,8 +1674,11 @@
     });list.scrollLeft=scroll;updateFilmSelection(true);
   }
   function updateThumb(it){if(!items.includes(it))return;try{const c=makeCanvas(1,1);renderItemToCanvas(it,c,180);it.thumb=c.toDataURL('image/jpeg',.82);const el=$('thumb-'+it.id);if(el){el.querySelector('img').src=it.thumb;el.classList.toggle('edited',!!isEdited(it));el.querySelector('.thumb-badge').textContent=isEdited(it)?'✓ Edited':'Original';}}catch(e){console.warn('Thumbnail:',e);}}
-  function queueThumb(it){thumbQueue.add(it);clearTimeout(thumbTimer);thumbTimer=setTimeout(drainThumbs,160);}
-  async function drainThumbs(){if(thumbRunning)return;thumbRunning=true;while(thumbQueue.size){if(job){await new Promise(r=>setTimeout(r,200));continue;}const it=thumbQueue.values().next().value;thumbQueue.delete(it);updateThumb(it);await nextFrame();}thumbRunning=false;}
+  function queueThumb(it){thumbQueue.add(it);clearTimeout(thumbTimer);thumbTimer=setTimeout(drainThumbs,420);}
+  async function drainThumbs(){if(thumbRunning)return;thumbRunning=true;try{while(thumbQueue.size){
+    if(job||sliderSession||performance.now()-lastInputTime<400){await new Promise(r=>setTimeout(r,120));continue;}
+    const it=thumbQueue.values().next().value;thumbQueue.delete(it);updateThumb(it);await nextFrame();
+  }}finally{thumbRunning=false;}}
   function decode(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({img,url});img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Unsupported or damaged image'));};img.src=url;});}
   async function addFiles(files){
     if(job)return toast('Please finish the current job','warn');files=Array.from(files);if(!files.length)return;
@@ -1546,14 +1729,62 @@
     }if(offset+centralSize+22>0xffffffff)throw Error('ZIP exceeds 4 GB');return new Blob([...parts,...central,zipHeader(22,[[0,0x06054b50,4],[8,entries.length,2],[10,entries.length,2],[12,centralSize,4],[16,offset,4]])],{type:'application/zip'});
   }
   async function exportPhotos(all){
-    if(job||!currentItem())return;if(cropMode){toast(tr('Apply or cancel the crop before saving','Crop ကို Apply သို့မဟုတ် ပိတ်ပြီးမှ Save လုပ်ပါ'),'warn');return;}finishSlider();const list=all?[...items]:[currentItem()],opts={format:exportFormat,quality:exportQuality,max:exportMax,batch:batchMode},ext=opts.format==='image/png'?'.png':opts.format==='image/webp'?'.webp':'.jpg';
-    const j=setJob('Exporting',list.length),entries=[];let succeeded=0,failed=0;
-    try{for(let i=0;i<list.length&&!j.cancel;i++){await nextFrame();try{const it=list[i],blob=await encode(it,opts),name=(all?String(i+1).padStart(3,'0')+'_':'')+cleanName(it.name)+'_MGJEN'+ext;
-      if(j.cancel)break;if(all&&opts.batch==='zip')entries.push({name,blob});else downloadBlob(blob,name);succeeded++;
-      }catch(e){failed++;console.error(e);toast(e.message||'Export failed','error');}updateJob(i+1);}
-      if(entries.length){status('Packaging ZIP…');await nextFrame();const zip=await makeZip(entries);downloadBlob(zip,'MGJEN_Batch_'+new Date().toISOString().slice(0,10)+'.zip');}
-      const msg=succeeded+' exported'+(failed?' · '+failed+' failed':'')+(j.cancel?' · cancelled':'');finishJob(msg);toast(msg,failed?'warn':'');
-    }catch(e){finishJob('Export failed');toast(e.message,'error');}
+    if(job||!currentItem())return;
+    if(cropMode){toast(tr('Apply or cancel the crop before saving','Crop ကို Apply သို့မဟုတ် ပိတ်ပြီးမှ Save လုပ်ပါ'),'warn');return;}
+    finishSlider();
+    const list=all?[...items]:[currentItem()];
+    const opts={format:exportFormat,quality:exportQuality,max:exportMax,batch:batchMode};
+    const ext=opts.format==='image/png'?'.png':opts.format==='image/webp'?'.webp':'.jpg';
+    let targetDir=null;
+    // Ask for the destination synchronously from the Save All click, before any async work.
+    if(all && opts.batch==='folder' && window.showDirectoryPicker){
+      try{
+        const parent=await window.showDirectoryPicker({mode:'readwrite'});
+        const folderName='MGJEN_Photos_'+new Date().toISOString().slice(0,10);
+        targetDir=await parent.getDirectoryHandle(folderName,{create:true});
+      }catch(e){
+        if(e?.name==='AbortError')return;
+        toast('Folder access unavailable. Separate image downloads will be used.','warn');
+        opts.batch='individual';
+      }
+    }else if(all && opts.batch==='folder'){
+      toast('This browser does not support direct folder saving. Separate image downloads will be used.','warn');
+      opts.batch='individual';
+    }
+    const j=setJob(all?'Saving photos':'Exporting photo',list.length);
+    let succeeded=0,failed=0;
+    try{
+      for(let i=0;i<list.length&&!j.cancel;i++){
+        await nextFrame();
+        try{
+          const it=list[i],blob=await encode(it,opts);
+          const name=(all?String(i+1).padStart(3,'0')+'_':'')+cleanName(it.name)+'_MGJEN'+ext;
+          if(j.cancel)break;
+          if(targetDir){
+            const fileHandle=await targetDir.getFileHandle(name,{create:true});
+            const writable=await fileHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+          }else{
+            downloadBlob(blob,name);
+            // Give the browser time to register each download.
+            if(all)await new Promise(resolve=>setTimeout(resolve,180));
+          }
+          succeeded++;
+        }catch(e){
+          failed++;
+          console.error(e);
+          toast((e.message||'Export failed')+' · '+list[i].name,'error');
+        }
+        updateJob(i+1);
+      }
+      const msg=succeeded+' image(s) saved'+(targetDir?' to '+targetDir.name:'')+(failed?' · '+failed+' failed':'')+(j.cancel?' · cancelled':'');
+      finishJob(msg);
+      toast(msg,failed?'warn':'');
+    }catch(e){
+      finishJob('Export failed');
+      toast(e.message||'Export failed','error');
+    }
   }
   $('saveBtn').onclick=()=>exportPhotos(false);$('saveAllBtn').onclick=()=>exportPhotos(true);
   window.addEventListener('keydown',e=>{
@@ -1565,7 +1796,7 @@
     if(!currentItem()||mod||job||e.target.matches?.('button'))return;
     if(k==='arrowleft')selectPhoto(activeIndex-1);if(k==='arrowright')selectPhoto(activeIndex+1);if(k==='0')fit();if(k==='+'||k==='=')setZoom(zoom*1.25);if(k==='-')setZoom(zoom/1.25);if(k==='c')$('toggleCropFloat').click();if(k==='b')$('compareSplit').click();
   });
-  syncConfig();applyLanguage();syncAngleControls();printInfo();renderFilmstrip();updateControlsState();
+  syncConfig();applyLanguage();syncAngleControls();printInfo();renderFilmstrip();updateControlsState();syncLogoControls();
 })();
 </script>
 </body>

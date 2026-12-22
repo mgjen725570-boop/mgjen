@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MGJEN-PHOTO STUDIO v8 — Batch Darkroom</title>
+<meta name="theme-color" content="#12151c">
+<title>MGJEN-PHOTO STUDIO v9 — Pro Batch Darkroom</title>
 <style>
   :root {
     --bg: #0b0d11;
@@ -546,6 +547,93 @@
   }
   .toast.show { opacity: 1; }
   #fileInput { display: none; }
+/* V9: same darkroom shell, clearer active states and adaptive workspace */
+  :root { --muted:#a5afbf; --line:rgba(255,255,255,.11); }
+  * { scrollbar-color:#414a5b transparent; scrollbar-width:thin; }
+  button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible { outline:2px solid #93c5fd; outline-offset:2px; }
+  button:disabled, input:disabled { opacity:.42; cursor:not-allowed; }
+  .topbar { min-height:56px; height:auto; flex-wrap:wrap; padding:9px 14px; }
+  body { display:flex; flex-direction:column; }
+  .app { flex:1; height:auto; grid-template-columns:clamp(205px,21vw,295px) minmax(0,1fr) clamp(280px,26vw,365px); }
+  .top-meta { flex:1; min-width:80px; }
+  .top-meta span:first-child { overflow:hidden;text-overflow:ellipsis; }
+  .top-actions { flex-wrap:wrap; }
+  .brand { letter-spacing:.35px; }
+  .stage { padding:22px 16px 64px; touch-action:none; }
+  .canvas-wrap { max-width:none; max-height:none; flex:none; border-radius:2px; transition:none; }
+  #canvas { display:block; max-width:none; max-height:none; width:100%; height:100%; }
+  .stage-float { max-width:calc(100% - 12px); width:max-content; border-radius:12px; flex-wrap:wrap; justify-content:center; bottom:8px; }
+  .stage.dragover::after { content:"Drop images to add"; position:absolute; inset:6px; display:grid; place-items:center; background:rgba(59,130,246,.24); border:2px dashed #93c5fd; border-radius:14px; z-index:20; pointer-events:none; font-weight:700; }
+  .empty-drop { box-shadow:0 10px 36px #0004; }
+  .empty-drop:hover { border-color:var(--accent); }
+  .empty-drop .ico { color:#93c5fd; font-size:32px; }
+  .empty-drop .btn { margin-top:16px; }
+  .crop-overlay { background:none; touch-action:none; }
+  .crop-box { touch-action:none; }
+  .handle { width:16px;height:16px; }
+  .preset-filter { margin:10px 12px 0; padding:8px 10px; border:1px solid var(--line); background:var(--bg); border-radius:7px; width:calc(100% - 24px); user-select:text; }
+  .preset-card { padding:10px; min-height:38px; }
+  .preset-card.active::before {content:"✓"; color:#f9a8d4; }
+  .preset-card span:first-child {overflow:hidden;text-overflow:ellipsis;}
+  .inspector-head { padding:10px 12px 8px; border-bottom:1px solid var(--line); }
+  .inspector-head .line { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:7px; }
+  .inspector-head b { font-size:11px; color:#dbe5f2; }
+  .histogram { display:block; width:100%; height:64px; background:#0e1117; border-radius:6px; border:1px solid var(--line); }
+  .hist-label { display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:3px; }
+  .edit-toolbar { display:flex;gap:6px; align-items:center; margin-top:8px; }
+  .edit-toolbar .btn { flex:1;justify-content:center;height:28px;font-size:11px; padding:0 6px; }
+  .slider-card { padding:10px 12px; transition:border-color .12s; }
+  .slider-card.changed { border-color:#3b82f66b; }
+  .slider-val { width:54px; border:1px solid transparent; text-align:right; user-select:text; cursor:text; padding:2px 5px; }
+  .slider-val:focus {border-color:var(--accent);}
+  .slider-top label { flex:1; }
+  .slider-bottom { display:flex;gap:8px;align-items:center; }
+  .slider-bottom input {min-width:0;margin:5px 0;}
+  .slider-reset {padding:1px 4px; font-size:15px; color:var(--muted);}
+  .slider-reset:hover {color:white;}
+  .tab-bar { overflow-x:auto;grid-template-columns:repeat(7,minmax(42px,1fr)); }
+  .tab-pane { gap:8px; }
+  .filmstrip { flex:none; }
+  .film-head { gap:8px; }
+  .film-head span:last-child { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+  .thumb-rm {opacity:1;border:0;padding:0; font-size:13px; z-index:1;}
+  .thumb { outline-offset:2px; }
+  .thumb.edited .thumb-badge { background:#166fa9; }
+  .statusbar { flex:none; min-height:28px; background:#0d1016; border-top:1px solid var(--line); padding:5px 12px; display:flex; gap:10px; align-items:center; justify-content:space-between; color:var(--muted);font-size:11px; }
+  .statusbar #workStatus { color:#a7f3d0; }
+  .statusbar progress { accent-color:var(--green); width:100px; height:8px; }
+  .statusbar .btn {height:24px;}
+  [hidden] {display:none!important;}
+  .compare-label { display:none; position:absolute; top:10px; left:12px; background:#08111ee8;color:#fff; border:1px solid var(--line-strong);border-radius:6px;padding:5px 9px;z-index:8;font-size:11px; pointer-events:none; }
+  .compare-label.show {display:block;}
+  #compareSplit.active {background:var(--accent);}
+  .split-line { position:absolute; width:2px; background:white; top:0;bottom:0;pointer-events:none;display:none;box-shadow:0 0 5px #000; }
+  .split-line.show {display:block;}
+  .split-control {display:none; position:absolute; top:9px; right:12px; width:115px!important;z-index:9;}
+  .split-control.show {display:block;}
+  .dialog { max-height:90dvh; overflow:auto; }
+  .toast { max-width:calc(100% - 24px); white-space:normal;text-align:center; border-radius:10px; }
+  .toast.error { background:#991b1b;}
+  .toast.warn { background:#92400e;}
+  .mobile-switch {display:none;}
+  @media(max-width:1100px){ .top-meta{order:3; flex-basis:100%;} .top-meta span{font-size:10px;} .topbar{gap:6px;} }
+  @media(max-width:780px){
+    html,body {height:100dvh;}
+    .topbar{padding:7px 8px;gap:6px;} .top-actions{gap:4px;width:100%;} .top-actions .btn{height:29px;padding:0 7px;font-size:11px;}
+    .top-meta{order:0;min-width:0;flex:1;flex-basis:auto;} .brand{font-size:12px;}
+    .mobile-switch{display:flex;background:var(--panel);border-bottom:1px solid var(--line);gap:5px;padding:5px 8px;}
+    .mobile-switch button{flex:1;justify-content:center;height:28px;}
+    .mobile-switch .active{background:var(--accent-soft);color:#bfdbfe;border-color:var(--accent);}
+    .app{grid-template-columns:minmax(0,1fr); min-height:0;}
+    .app[data-mobile="photo"] .sidebar-left,.app[data-mobile="photo"] .inspector,
+    .app[data-mobile="presets"] .center-col,.app[data-mobile="presets"] .inspector,
+    .app[data-mobile="edit"] .center-col,.app[data-mobile="edit"] .sidebar-left{display:none;}
+    .stage{padding:12px 8px 86px;} .stage-float{gap:3px;} .pill{font-size:11px;padding:6px 8px;}
+    .statusbar{font-size:10px;padding:4px 8px;}
+    .filmstrip{height:98px;}
+    .handle{width:20px;height:20px;}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
 <body>
@@ -553,7 +641,7 @@
 <header class="topbar">
   <div class="brand">
     <span>📷 MGJEN-PHOTO STUDIO</span>
-    <span class="badge">v8</span>
+    <span class="badge">v9 PRO</span>
   </div>
   <div class="top-meta" id="imgMeta">
     <span data-i18n="noPhoto">ပုံမရွေးရသေးပါ</span>
@@ -566,19 +654,23 @@
     <button class="btn danger" id="resetAllBtn" disabled data-i18n="resetAll">⟲ All Reset</button>
     <button class="btn" id="saveBtn" disabled data-i18n="saveOne">💾 Save</button>
     <button class="btn save" id="saveAllBtn" disabled data-i18n="saveAll">📦 Save All</button>
-    <button class="btn" id="settingsBtn">⚙️</button>
+    <button class="btn" id="settingsBtn" title="Settings & About" aria-label="Settings & About">⚙️</button>
   </div>
 </header>
 
 <input id="fileInput" type="file" accept="image/*" multiple>
 
-<div class="app">
+<nav class="mobile-switch" aria-label="Workspace">
+  <button class="btn active" data-mobile="photo">🖼 Preview</button><button class="btn" data-mobile="presets">Presets</button><button class="btn" data-mobile="edit">Adjustments</button>
+</nav>
+<div class="app" data-mobile="photo">
   <!-- Left Sidebar: Presets -->
   <aside class="sidebar-left">
     <div class="sec-head">
       <span data-i18n="presetsLib">Presets (ထပ်နှိပ်ရင်ဖြုတ်နိုင်)</span>
       <button class="btn" style="height:24px;padding:0 8px;font-size:11px;" id="savePresetBtn" disabled>+ Save</button>
     </div>
+    <input class="preset-filter" id="presetSearch" type="search" placeholder="Search presets…" aria-label="Search presets">
     <div class="scroll-area" id="presetScroll"></div>
   </aside>
 
@@ -586,13 +678,15 @@
   <div class="center-col">
     <main class="stage" id="stage">
       <div class="empty-drop" id="emptyDrop">
-        <div class="ico">⚽</div>
+        <div class="ico">📷</div>
         <h3 data-i18n="dropTitle">ဘောလုံးပွဲ / မင်္ဂလာဆောင် ပုံများ ဆွဲချပါ</h3>
         <p data-i18n="dropSub">Wheel နဲ့ Zoom ချဲ့ကြည့်နိုင်ပြီး Preset / Makeup / Color ချနိုင်ပါသည်။</p>
+        <button class="btn primary" id="emptyOpenBtn" data-i18n="addPhotos">📂 ပုံများထည့်</button>
       </div>
 
       <div class="canvas-wrap" id="canvasWrap">
         <canvas id="canvas"></canvas>
+        <div class="split-line" id="splitLine"></div>
         <div class="crop-overlay" id="cropOverlay">
           <div class="crop-box" id="cropBox">
             <div class="handle nw" data-handle="nw"></div>
@@ -607,13 +701,17 @@
         </div>
       </div>
 
+      <div class="compare-label" id="compareLabel"></div>
+      <input class="split-control" type="range" id="splitPosition" min="0" max="100" value="50" aria-label="Before/after divider">
       <div class="stage-float" id="stageFloat">
-        <button class="pill" id="zoomOutBtn">−</button>
+        <button class="pill" id="zoomOutBtn" aria-label="Zoom out">−</button>
         <span class="zoom-readout" id="zoomVal">100%</span>
-        <button class="pill" id="zoomInBtn">+</button>
+        <button class="pill" id="zoomInBtn" aria-label="Zoom in">+</button>
         <button class="pill" id="zoomResetBtn">Fit</button>
         <button class="pill" id="panToggleBtn">✋ Pan</button>
         <button class="pill" id="compareHold" data-i18n="compareHold">👁 မူရင်းကြည့်</button>
+        <button class="pill" id="compareSplit" title="Side-by-side before / after">◧ B/A</button>
+        <button class="pill" id="applyCropFloat" hidden>✓ Apply</button>
         <button class="pill" id="toggleCropFloat" data-i18n="freeCrop">✂️ Crop</button>
       </div>
     </main>
@@ -629,6 +727,17 @@
 
   <!-- Right Inspector -->
   <aside class="inspector">
+    <div class="inspector-head">
+      <div class="line"><b>RGB Histogram</b><span id="editCount" style="font-size:10px;color:var(--muted)">0 adjusted</span></div>
+      <canvas class="histogram" id="histogram" width="320" height="80" aria-label="RGB histogram"></canvas>
+      <div class="hist-label"><span>Shadows</span><span>Highlights</span></div>
+      <div class="edit-toolbar">
+        <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+        <button class="btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>↷ Redo</button>
+        <button class="btn primary" id="autoToneBtn" title="Analyze photo and balance light" disabled>✦ Auto</button>
+        <button class="btn" id="resetTabBtn" title="Reset this adjustment tab" disabled>Reset tab</button>
+      </div>
+    </div>
     <nav class="tab-bar">
       <button class="tab-btn active" data-pane="light" data-i18n="tabLight">Light</button>
       <button class="tab-btn" data-pane="color" data-i18n="tabColor">Color</button>
@@ -644,7 +753,7 @@
     <div class="tab-pane" id="pane-skin"></div>
     <div class="tab-pane" id="pane-makeup">
       <div class="note-box" data-i18n="lipNote">
-        နှုတ်ခမ်းနီ (Lipstick) ကို AI mask မပါဘဲ တိုက်ရိုက်ဆိုးရင် နှုတ်ခမ်းပြင်ပကိုပါ ရောင်စွက်နိုင်တာကြောင့် ထည့်မထားပါ။ Blush / Rosy Tint ဖြင့်သာ နူးညံ့အောင် ချိန်ပါ။
+        Skin / Makeup သည် အသားရောင်ကို ခန့်မှန်း၍ ပြင်ဆင်ခြင်းဖြစ်ပြီး AI မျက်နှာ၊ မျက်လုံး သို့မဟုတ် နှုတ်ခမ်း သီးခြား mask မဟုတ်ပါ။
       </div>
     </div>
     <div class="tab-pane" id="pane-effects"></div>
@@ -654,7 +763,7 @@
       <div class="slider-card">
         <div class="slider-top">
           <span data-i18n="ratioLock">Aspect Ratio Lock</span>
-          <span style="color:var(--muted);font-size:11px;">Mouse Drag</span>
+          <span id="cropReadout" style="color:var(--muted);font-size:11px;">Drag to crop</span>
         </div>
         <div class="ratio-grid" id="ratioGrid">
           <button class="ratio-btn active" data-ratio="free">Free</button>
@@ -682,7 +791,7 @@
 </div>
 
 <!-- Save Preset Modal -->
-<div class="modal" id="presetModal">
+<div class="modal" id="presetModal" role="dialog" aria-modal="true" aria-label="Save preset">
   <div class="dialog">
     <h3 data-i18n="savePresetTitle">💾 Preset အသစ်သိမ်းရန်</h3>
     <input type="text" id="presetNameInput" maxlength="24" placeholder="My Match Preset">
@@ -694,7 +803,7 @@
 </div>
 
 <!-- Settings & About Modal -->
-<div class="modal" id="settingsModal">
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="Settings and about">
   <div class="dialog">
     <h3>⚙️ <span data-i18n="settingsTitle">Settings & About</span> <button class="btn" style="height:28px;padding:0 9px;" id="closeSettingsBtn">✕</button></h3>
     <div class="setting-row">
@@ -702,10 +811,11 @@
       <select id="exportFormat">
         <option value="image/jpeg">JPG</option>
         <option value="image/png">PNG</option>
+        <option value="image/webp">WebP</option>
       </select>
     </div>
     <div class="setting-row">
-      <label for="exportQuality" data-i18n="jpgQuality">JPG Quality</label>
+      <label for="exportQuality" data-i18n="jpgQuality">JPG / WebP Quality</label>
       <div style="display:flex;align-items:center;gap:8px;width:55%;">
         <input type="range" id="exportQuality" min="60" max="100" value="94">
         <b id="exportQualityVal" style="min-width:34px;text-align:right;">94%</b>
@@ -714,15 +824,20 @@
     <div class="setting-row">
       <label for="exportMax" data-i18n="maxSize">Max Export Size</label>
       <select id="exportMax">
+        <option value="1200">1200 px</option>
+        <option value="1920">1920 px</option>
         <option value="2400">2400 px</option>
         <option value="3600" selected>3600 px</option>
         <option value="0">Original</option>
       </select>
     </div>
+    <div class="setting-row"><label>Batch download</label><select id="batchMode"><option value="zip">ZIP archive</option><option value="individual">Separate files</option></select></div>
+    <div class="setting-row"><label>Preview quality</label><select id="previewQuality"><option value="1000">Fast</option><option value="1600" selected>Balanced</option><option value="2400">High</option></select></div>
     <div class="about-card">
-      <strong style="color:#fff;">MGJEN-PHOTO STUDIO v8</strong><br>
+      <strong style="color:#fff;">MGJEN-PHOTO STUDIO v9 PRO</strong><br>
       <span data-i18n="creatorLabel">ဖန်တီးသူ</span> - <b style="color:#f9a8d4;">MgJen</b><br>
       <span data-i18n="aboutDesc">Zoom/Pan, Makeup Effects, Football Action Presets, Wedding Presets, Color Channels နှင့် Batch Sync ပါဝင်ပါသည်။</span>
+    <p style="color:var(--muted);font-size:11px;margin:10px 0 0">Shortcuts: Ctrl/⌘ + O (open), S (save), Z (undo), Shift + Z (redo); ←/→ photos, B compare, C crop, 0 fit. Photos are processed locally. Original-size export depends on browser memory; metadata is not retained.</p>
     </div>
     <a class="tg-link" href="https://t.me/MgJen" target="_blank" rel="noopener noreferrer">
       ✈️ <span data-i18n="tgFeedback">Telegram (Tg) သို့ အကြံပြုစာပို့ရန်</span>
@@ -730,7 +845,8 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<footer class="statusbar"><span id="workStatus" role="status" aria-live="polite">Ready · Offline editor</span><span id="photoStatus">0 photos</span><progress id="jobProgress" max="100" value="0" hidden aria-label="Progress"></progress><button class="btn" id="cancelJob" hidden>Cancel</button></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (() => {
@@ -762,7 +878,7 @@
       tabEffects: 'Effects',
       tabColors: 'Colors',
       tabCrop: 'Crop',
-      lipNote: 'နှုတ်ခမ်းနီ (Lipstick) ကို AI mask မပါဘဲ တိုက်ရိုက်ဆိုးရင် နှုတ်ခမ်းပြင်ပကိုပါ ရောင်စွက်နိုင်တာကြောင့် ထည့်မထားပါ။ Blush / Rosy Tint ဖြင့်သာ နူးညံ့အောင် ချိန်ပါ။',
+      lipNote: 'Skin / Makeup သည် အသားရောင်ကို ခန့်မှန်း၍ ပြင်ဆင်ခြင်းဖြစ်ပြီး AI မျက်နှာ၊ မျက်လုံး သို့မဟုတ် နှုတ်ခမ်း သီးခြား mask မဟုတ်ပါ။',
       ratioLock: 'Aspect Ratio Lock',
       applyCrop: '✓ Apply Crop',
       resetCrop: '✕ Reset Crop',
@@ -772,7 +888,7 @@
       saveBtn: 'Save',
       settingsTitle: 'Settings & About',
       saveFormat: 'Save Format',
-      jpgQuality: 'JPG Quality',
+      jpgQuality: 'JPG / WebP Quality',
       maxSize: 'Max Export Size',
       creatorLabel: 'ဖန်တီးသူ',
       aboutDesc: 'Zoom/Pan, Makeup Effects, Football Action Presets, Wedding Presets, Color Channels နှင့် Batch Sync ပါဝင်ပါသည်။',
@@ -815,7 +931,7 @@
       tabEffects: 'Effects',
       tabColors: 'Colors',
       tabCrop: 'Crop',
-      lipNote: 'Lipstick is omitted because without AI lip-masking it can bleed outside lips. Use Blush / Rosy Tint for soft tones.',
+      lipNote: 'Lipstick is omitted because without AI lip-masking it can bleed outside lips. Skin and makeup adjustments use approximate color-based masks, not face or eye detection. Makeup is a tonal effect, not precise application.',
       ratioLock: 'Aspect Ratio Lock',
       applyCrop: '✓ Apply Crop',
       resetCrop: '✕ Reset Crop',
@@ -825,7 +941,7 @@
       saveBtn: 'Save',
       settingsTitle: 'Settings & About',
       saveFormat: 'Save Format',
-      jpgQuality: 'JPG Quality',
+      jpgQuality: 'JPG / WebP Quality',
       maxSize: 'Max Export Size',
       creatorLabel: 'Creator',
       aboutDesc: 'Includes Zoom/Pan, Makeup Effects, Football Action Presets, Wedding Presets, Color Channels, and Batch Sync.',
@@ -945,667 +1061,370 @@
   };
 
   const PRESET_STORAGE = 'mgjen_photo_studio_presets_v8';
-  let customPresets = [];
-  try { customPresets = JSON.parse(localStorage.getItem(PRESET_STORAGE) || '[]'); } catch {}
-
-  let items = [];
-  let activeIndex = -1;
-
-  let comparing = false;
-  let cropMode = false;
-  let ratioLock = 'free';
-  let draftCrop = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
-
-  // Zoom & Pan state
-  let zoom = 1;
-  let panX = 0;
-  let panY = 0;
-  let panToolActive = false;
-  let panDrag = null;
-
-  let exportFormat = 'image/jpeg';
-  let exportQuality = 0.94;
-  let exportMax = 3600;
-
-  function t(key) { return i18n[lang][key] ?? key; }
-  function currentItem() { return activeIndex >= 0 ? items[activeIndex] : null; }
-
-  function toast(msg) {
-    const el = $('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.remove('show'), 2100);
+  const CONFIG_STORAGE = 'mgjen_photo_studio_settings_v9';
+  const clamp = (v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const nextFrame = ()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+  const fullCrop=()=>({x:0,y:0,w:1,h:1});
+  const safeRead=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+  const safeWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
+  const normalizeSettings=s=>Object.fromEntries(tools.map(k=>[k.key,clamp(Number(s?.[k.key])||0,k.min,k.max)]));
+  let customPresets=safeRead(PRESET_STORAGE,[]);
+  if(!Array.isArray(customPresets))customPresets=[];
+  customPresets=customPresets.filter(p=>p&&typeof p.name==='string').map(p=>({name:p.name.slice(0,24),settings:normalizeSettings(p.settings)}));
+  const config=safeRead(CONFIG_STORAGE,{})||{};
+  lang=config.lang==='en'?'en':'my';
+  let exportFormat=['image/jpeg','image/png','image/webp'].includes(config.format)?config.format:'image/jpeg';
+  let exportQuality=clamp(Number(config.quality)||.94,.6,1);
+  let exportMax=[0,1200,1920,2400,3600].includes(config.max)?config.max:3600;
+  let previewMax=[1000,1600,2400].includes(config.preview)?config.preview:1600;
+  let batchMode=config.batch==='individual'?'individual':'zip';
+  let items=[], activeIndex=-1, comparing=false, split=false, cropMode=false, ratioLock='free', draftCrop=fullCrop();
+  let pane='light', zoom=1, panX=0, panY=0, panToolActive=false, panDrag=null, dragState=null;
+  let job=null, renderRAF=0, thumbTimer=0, thumbQueue=new Set(), thumbRunning=false, seq=0;
+  let undoStack=[],redoStack=[],sliderSession=null;
+  const tr=(en,my)=>lang==='my'?my:en;
+  const t=key=>i18n[lang][key]??key;
+  const currentItem=()=>items[activeIndex]||null;
+  const isEdited=it=>!!it&&(Object.values(it.settings).some(Boolean)||it.rotation||it.flipX||it.crop.w<.99999||it.crop.h<.99999);
+  const outputDims=it=>{const d=getRotatedDims(it);return {w:Math.max(1,Math.round(d.w*it.crop.w)),h:Math.max(1,Math.round(d.h*it.crop.h))}};
+  function toast(msg,type=''){const el=$('toast');el.textContent=msg;el.className='toast show '+type;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),3400);}
+  function status(msg){$('workStatus').textContent=msg;}
+  function persist(){if(!safeWrite(CONFIG_STORAGE,{lang,format:exportFormat,quality:exportQuality,max:exportMax,preview:previewMax,batch:batchMode}))toast(tr('Settings could not be stored in this browser','Settings သိမ်းမရပါ'),'warn');}
+  function setJob(label,total){if(job)return null;job={label,total,cancel:false};$('cancelJob').hidden=false;$('jobProgress').hidden=false;updateJob(0);updateControlsState();return job;}
+  function updateJob(done){if(!job)return;$('jobProgress').value=100*done/Math.max(1,job.total);status(job.label+' · '+done+'/'+job.total);}
+  function finishJob(msg){job=null;$('cancelJob').hidden=true;$('jobProgress').hidden=true;status(msg);updateControlsState();}
+  $('cancelJob').onclick=()=>{if(job){job.cancel=true;status('Cancelling…');$('cancelJob').disabled=true;}};
+  const take=it=>({settings:{...it.settings},rotation:it.rotation,flipX:it.flipX,crop:{...it.crop},presetName:it.presetName});
+  function snapshot(list){return list.map(it=>({id:it.id,state:take(it)}));}
+  function record(before,label){
+    const after=before.map(x=>{const it=items.find(i=>i.id===x.id);return it?{id:x.id,state:take(it)}:x;});
+    if(JSON.stringify(before)===JSON.stringify(after))return;
+    undoStack.push({before,after,label});if(undoStack.length>50)undoStack.shift();redoStack=[];updateControlsState();
   }
-
-  function applyTransform() {
-    canvasWrap.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-    $('zoomVal').textContent = Math.round(zoom * 100) + '%';
+  function edit(list,label,fn){if(job)return;finishSlider();const before=snapshot(list);fn();record(before,label);refresh();list.forEach(queueThumb);}
+  function finishSlider(){if(!sliderSession)return;record(sliderSession.before,sliderSession.label);sliderSession=null;}
+  function history(redo=false){if(job)return;finishSlider();const from=redo?redoStack:undoStack,to=redo?undoStack:redoStack;const entry=from.pop();if(!entry)return;
+    const states=redo?entry.after:entry.before;states.forEach(x=>{const it=items.find(i=>i.id===x.id);if(it){Object.assign(it,x.state,{settings:{...x.state.settings},crop:{...x.state.crop}});queueThumb(it);}});
+    to.push(entry);setCropMode(false);refresh();toast((redo?'Redo: ':'Undo: ')+entry.label);
   }
-
-  function setZoom(next) {
-    zoom = Math.max(0.5, Math.min(5, next));
-    if (zoom <= 1) { panX = 0; panY = 0; }
-    applyTransform();
+  $('undoBtn').onclick=()=>history();$('redoBtn').onclick=()=>history(true);
+  function getRotatedDims(it){return it.rotation%180?{w:it.img.naturalHeight,h:it.img.naturalWidth}:{w:it.img.naturalWidth,h:it.img.naturalHeight};}
+  function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+  // Direct scaled geometry: no unbounded full-resolution intermediate canvas.
+  function drawGeometry(it,target,maxSide){
+    const d=getRotatedDims(it),sw=d.w*it.crop.w,sh=d.h*it.crop.h;
+    const scale=Math.min(1,maxSide?maxSide/Math.max(sw,sh):1),w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
+    if(w*h>40000000||w>16384||h>16384)throw new Error('Image exceeds browser canvas limit. Choose a smaller export size.');
+    if(target.width!==w)target.width=w;if(target.height!==h)target.height=h;
+    const ctx=target.getContext('2d',{willReadFrequently:true});
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.save();ctx.scale(w/sw,h/sh);ctx.translate(d.w/2-it.crop.x*d.w,d.h/2-it.crop.y*d.h);ctx.scale(it.flipX?-1:1,1);ctx.rotate(it.rotation*Math.PI/180);
+    ctx.drawImage(it.img,-it.img.naturalWidth/2,-it.img.naturalHeight/2);ctx.restore();return ctx;
   }
-
-  $('zoomInBtn').onclick = () => setZoom(zoom + 0.25);
-  $('zoomOutBtn').onclick = () => setZoom(zoom - 0.25);
-  $('zoomResetBtn').onclick = () => { zoom = 1; panX = 0; panY = 0; applyTransform(); };
-  $('panToggleBtn').onclick = () => {
-    panToolActive = !panToolActive;
-    $('panToggleBtn').classList.toggle('active', panToolActive);
-    stage.classList.toggle('panning', panToolActive);
-  };
-
-  stage.addEventListener('wheel', e => {
-    if (!currentItem() || cropMode) return;
-    e.preventDefault();
-    setZoom(zoom + (e.deltaY < 0 ? 0.15 : -0.15));
-  }, { passive: false });
-
-  stage.addEventListener('mousedown', e => {
-    if (!currentItem() || cropMode) return;
-    if (e.target.closest('.stage-float') || e.target.closest('.crop-overlay')) return;
-    if (!panToolActive && !e.altKey && zoom <= 1.01) return;
-    panDrag = { startX: e.clientX - panX, startY: e.clientY - panY };
-    stage.classList.add('grabbing');
-  });
-
-  window.addEventListener('mousemove', e => {
-    if (!panDrag) return;
-    panX = e.clientX - panDrag.startX;
-    panY = e.clientY - panDrag.startY;
-    applyTransform();
-  });
-
-  window.addEventListener('mouseup', () => {
-    if (panDrag) { panDrag = null; stage.classList.remove('grabbing'); }
-  });
-
-  function applyLanguage() {
-    document.documentElement.lang = lang;
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      const k = el.dataset.i18n;
-      if (typeof i18n[lang][k] === 'string') el.textContent = i18n[lang][k];
-    });
-    $('langBtn').textContent = lang === 'my' ? '🌐 EN' : '🌐 MY';
-    buildSliders();
+  function hsl(r,g,b){const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0;const s=d?d/(1-Math.abs(2*l-1)):0;if(d){h=max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return [h,s,l];}
+  function rgb(h,s,l){h=(h%360+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let a,b,d;if(h<60){a=c;b=x;d=0}else if(h<120){a=x;b=c;d=0}else if(h<180){a=0;b=c;d=x}else if(h<240){a=0;b=x;d=c}else if(h<300){a=x;b=0;d=c}else{a=c;b=0;d=x}return [a+m,b+m,d+m];}
+  const hueWeight=(h,center,width)=>{const dist=Math.abs(((h-center+540)%360)-180);const x=clamp(1-dist/width);return x*x*(3-2*x);};
+  const skinWeight=(h,s,l)=>hueWeight(h,27,40)*clamp((s-.09)/.22)*clamp((.88-s)/.25)*clamp((l-.10)/.22)*clamp((.98-l)/.2);
+  const channels=[['colPink',326,36],['colRed',0,30],['colBlue',224,44],['colYellow',58,27],['colGreen',116,58],['colBrown',28,30],['colCoral',13,30],['colLavender',270,43],['colTeal',175,37],['colGold',43,24]];
+  // Separable box blur, independent of CSS filter support. Alpha stays untouched.
+  function blurRGB(src,w,h,r){r=Math.max(1,Math.min(48,Math.round(r)));const temp=new Uint8ClampedArray(src.length),out=new Uint8ClampedArray(src.length),n=2*r+1;
+    for(let y=0;y<h;y++){let sum=[0,0,0];for(let k=-r;k<=r;k++){const i=(y*w+clamp(k,0,w-1))*4;sum[0]+=src[i];sum[1]+=src[i+1];sum[2]+=src[i+2];}
+      for(let x=0;x<w;x++){const i=(y*w+x)*4,a=(y*w+clamp(x-r,0,w-1))*4,b=(y*w+clamp(x+r+1,0,w-1))*4;for(let k=0;k<3;k++){temp[i+k]=sum[k]/n;sum[k]+=src[b+k]-src[a+k];}}}
+    for(let x=0;x<w;x++){let sum=[0,0,0];for(let k=-r;k<=r;k++){const i=(clamp(k,0,h-1)*w+x)*4;sum[0]+=temp[i];sum[1]+=temp[i+1];sum[2]+=temp[i+2];}
+      for(let y=0;y<h;y++){const i=(y*w+x)*4,a=(clamp(y-r,0,h-1)*w+x)*4,b=(clamp(y+r+1,0,h-1)*w+x)*4;for(let k=0;k<3;k++){out[i+k]=sum[k]/n;sum[k]+=temp[b+k]-temp[a+k];}out[i+3]=src[i+3];}}
+    return out;
+  }
+  function processPixels(ctx,w,h,s){
+    if(!Object.values(s).some(Boolean))return;
+    const img=ctx.getImageData(0,0,w,h),d=img.data;
+    const activeChannels=channels.filter(([key])=>s[key]);
+    const hasSkin=['skinSmooth','skinLuminance','skinWarmth','skinPeach','skinRedness','lipCheekTint','mkFoundation','mkPowder','mkBlush','mkContour','mkHighlight','mkEyePop','mkBrow'].some(k=>s[k]);
+    const needsHSL=hasSkin||activeChannels.length||s.hue||s.saturation||s.vibrance||s.colWhite||s.colBlack;
+    const masks=hasSkin?new Uint8Array(w*h):null;
+    const exp=Math.pow(2,s.exposure/63), contrast=Math.max(.08,1+s.contrast/100*.85+s.dehaze/100*.24);
+    const bright=s.brightness/100*.30,temp=s.temperature/100,tint=s.tint/100,fade=s.fade/100,gray=s.grayscale/100,sep=s.sepia/100;
+    const sharp=s.sharpness/100, clarity=s.clarity/100, glow=s.glow/100, smooth=Math.max(s.skinSmooth,s.mkFoundation*.7,s.mkPowder*.5)/100;
+    let seed=133742;
+    for(let i=0,p=0;i<d.length;i+=4,p++){
+      if(!d[i+3])continue;
+      let r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;const lum=.2126*r+.7152*g+.0722*b;
+      let skin=0;let H=0,S=0,L=0;
+      if(needsHSL){
+        [H,S,L]=hsl(r,g,b);skin=hasSkin?skinWeight(H,S,L):0;if(masks)masks[p]=skin*255;
+        let change=0;
+        for(const [key,center,width] of activeChannels){let weight=hueWeight(H,center,width)*clamp(S/.22);if(key==='colBrown')weight*=clamp((.65-L)/.35);if(key==='colGold')weight*=clamp((.85-L)/.28);change+=s[key]/100*weight;}
+        S=clamp(S*(1+s.saturation/100*.85+s.vibrance/100*(1-S)*.9+change*1.12));
+        L=clamp(L+change*.07 + s.colWhite/100*clamp((L-.62)/.38)*(1-S)*.26 - s.colBlack/100*clamp((.43-L)/.43)*.24);
+        H+=s.hue;[r,g,b]=rgb(H,S,L);
+      }
+      const shadow=(1-lum)**2,highlight=lum**2,mid=4*lum*(1-lum);
+      const tone=bright+s.shadows/100*shadow*.27+s.highlights/100*highlight*.27+s.whites/100*highlight**2*.22-s.blacks/100*shadow**2*.22;
+      const skinL=skin*(s.skinLuminance/100*.24+s.mkFoundation/100*.08+s.mkHighlight/100*highlight*.24+s.mkPowder/100*.035-s.mkContour/100*shadow*.20);
+      const warm=skin*(s.skinWarmth/100*.16+s.skinPeach/100*.10+s.mkFoundation/100*.028);
+      const red=skin*(s.skinRedness/100*.14+s.lipCheekTint/100*.12+s.mkBlush/100*.18);
+      r=(r*exp-.5)*contrast+.5+tone+skinL+temp*.16+tint*.07+warm+red;
+      g=(g*exp-.5)*contrast+.5+tone+skinL+tint*-.11-red*.53+warm*.025;
+      b=(b*exp-.5)*contrast+.5+tone+skinL-temp*.16+tint*.08-warm*.75+red*.16;
+      if(s.dehaze) {r-=s.dehaze/100*.035;g-=s.dehaze/100*.035;b-=s.dehaze/100*.035}
+      r=r*(1-fade*.22)+fade*.12;g=g*(1-fade*.22)+fade*.12;b=b*(1-fade*.22)+fade*.12;
+      if(s.mkPowder&&skin){const m=skin*s.mkPowder/100*.18;r=r*(1-m)+lum*m;g=g*(1-m)+lum*m;b=b*(1-m)+lum*m;}
+      if(gray){const l=r*.2126+g*.7152+b*.0722;r+=(l-r)*gray;g+=(l-g)*gray;b+=(l-b)*gray;}
+      if(sep){const R=.393*r+.769*g+.189*b,G=.349*r+.686*g+.168*b,B=.272*r+.534*g+.131*b;r+=(R-r)*sep;g+=(G-g)*sep;b+=(B-b)*sep;}
+      if(s.vignette){const x=((p%w)+.5)/w*2-1,y=(Math.floor(p/w)+.5)/h*2-1,v=1-clamp((x*x+y*y-.15)/1.55)*s.vignette/100*.78;r*=v;g*=v;b*=v;}
+      if(s.grain){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=(seed/4294967296-.5)*s.grain/100*.24;r+=noise;g+=noise;b+=noise;}
+      d[i]=clamp(r)*255;d[i+1]=clamp(g)*255;d[i+2]=clamp(b)*255;
+    }
+    const scale=Math.max(.15,Math.max(w,h)/1600);
+    if(smooth||clarity||glow||s.mkEyePop||s.mkBrow||s.mkHighlight){
+      const blur=blurRGB(d,w,h,Math.max(1,Math.round(4*scale)));for(let i=0,p=0;i<d.length;i+=4,p++){
+        if(!d[i+3])continue;const sk=(masks?.[p]||0)/255;
+        const l=(d[i]+d[i+1]+d[i+2])/765;const spread=(1-Math.min(1,Math.abs(d[i]-blur[i])/55));
+        const soft=smooth*sk*.85*spread;
+        const detail=clarity*.55 + (s.mkEyePop/100*.18+s.mkBrow/100*.25*(1-l))*sk;
+        const light=glow*.22*(.4+l*.6)+s.mkHighlight/100*sk*.08;
+        for(let k=0;k<3;k++){const a=d[i+k],v=blur[i+k];d[i+k]=a+(v-a)*soft+(a-v)*detail+light*v*(1-a/255);}
+      }
+    }
+    if(sharp){const copy=new Uint8ClampedArray(d);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;if(!d[i+3])continue;for(let k=0;k<3;k++){const o=i+k,v=copy[o],avg=(copy[o-4]+copy[o+4]+copy[o-w*4]+copy[o+w*4])/4;d[o]=v+(v-avg)*sharp*1.18;}}}
+    if(s.blur){const blurred=blurRGB(d,w,h,Math.max(1,s.blur*scale));for(let i=0;i<d.length;i+=4){d[i]=blurred[i];d[i+1]=blurred[i+1];d[i+2]=blurred[i+2];}}
+    ctx.putImageData(img,0,0);
+  }
+  function renderItemToCanvas(it,target,maxSide=previewMax,original=false){const ctx=drawGeometry(it,target,maxSide);if(!original)processPixels(ctx,target.width,target.height,it.settings);return {w:target.width,h:target.height};}
+  const preview=makeCanvas(1,1),beforePreview=makeCanvas(1,1);
+  function histogram(source){
+    const h=$('histogram'),ctx=h.getContext('2d');ctx.clearRect(0,0,h.width,h.height);
+    ctx.strokeStyle='#273143';for(let i=1;i<4;i++){const x=i*h.width/4;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h.height);ctx.stroke();}
+    if(!source)return;
+    const small=makeCanvas(160,Math.max(1,Math.round(160*source.height/source.width)));if(small.height>320)small.height=320;
+    const c=small.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0,small.width,small.height);const d=c.getImageData(0,0,small.width,small.height).data;
+    const bins=[new Uint32Array(64),new Uint32Array(64),new Uint32Array(64)];
+    for(let i=0;i<d.length;i+=4)if(d[i+3])for(let k=0;k<3;k++)bins[k][d[i+k]>>2]++;
+    const max=Math.max(1,...bins.flatMap(b=>Array.from(b)));ctx.globalCompositeOperation='screen';
+    bins.forEach((bin,k)=>{ctx.beginPath();ctx.moveTo(0,h.height);bin.forEach((n,i)=>ctx.lineTo(i*h.width/63,h.height-2-Math.sqrt(n/max)*(h.height-4)));ctx.lineTo(h.width,h.height);ctx.closePath();ctx.fillStyle=['rgba(248,83,97,.57)','rgba(56,212,130,.52)','rgba(78,140,255,.62)'][k];ctx.fill();});ctx.globalCompositeOperation='source-over';
+  }
+  function fitCanvas(){if(!currentItem()||!stage.clientWidth||!canvas.width)return;const css=getComputedStyle(stage),aw=Math.max(1,stage.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)),ah=Math.max(1,stage.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom));
+    const factor=Math.min(aw/canvas.width,ah/canvas.height,1);canvasWrap.style.width=Math.round(canvas.width*factor)+'px';canvasWrap.style.height=Math.round(canvas.height*factor)+'px';applyTransform();}
+  new ResizeObserver(fitCanvas).observe(stage);
+  function applyTransform(){canvasWrap.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;$('zoomVal').textContent=Math.round(zoom*100)+'%';}
+  function setZoom(v){zoom=clamp(v,.5,8);if(zoom<=1){panX=0;panY=0;}applyTransform();}
+  function fit(){zoom=1;panX=panY=0;applyTransform();fitCanvas();}
+  $('zoomInBtn').onclick=()=>setZoom(zoom*1.25);$('zoomOutBtn').onclick=()=>setZoom(zoom/1.25);$('zoomResetBtn').onclick=fit;
+  $('panToggleBtn').onclick=()=>{panToolActive=!panToolActive;$('panToggleBtn').classList.toggle('active',panToolActive);$('panToggleBtn').setAttribute('aria-pressed',panToolActive);stage.classList.toggle('panning',panToolActive);};
+  stage.addEventListener('wheel',e=>{if(!currentItem()||cropMode||e.target.closest('.stage-float'))return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:1/1.12));},{passive:false});
+  stage.addEventListener('pointerdown',e=>{if(!currentItem()||cropMode||e.target.closest('button,input,.crop-overlay')||e.button!==0)return;if(!panToolActive&&!e.altKey&&zoom<=1)return;panDrag={id:e.pointerId,x:e.clientX-panX,y:e.clientY-panY};stage.setPointerCapture(e.pointerId);stage.classList.add('grabbing');});
+  stage.addEventListener('pointermove',e=>{if(panDrag?.id!==e.pointerId)return;panX=e.clientX-panDrag.x;panY=e.clientY-panDrag.y;applyTransform();});
+  function endPan(){panDrag=null;stage.classList.remove('grabbing');}
+  stage.addEventListener('pointerup',endPan);stage.addEventListener('pointercancel',endPan);stage.addEventListener('lostpointercapture',endPan);
+  function showPreview(){if(!currentItem())return;const w=preview.width,h=preview.height;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
+    ctx.drawImage(comparing?beforePreview:preview,0,0);
+    if(split&&!comparing){const x=Math.round(w*Number($('splitPosition').value)/100);if(x>0)ctx.drawImage(beforePreview,0,0,x,h,0,0,x,h);}
+    $('splitLine').style.left=$('splitPosition').value+'%';$('splitLine').classList.toggle('show',split&&!comparing);
+    $('splitPosition').classList.toggle('show',split);$('compareLabel').classList.toggle('show',split||comparing);$('compareLabel').textContent=comparing?'BEFORE · Original tones':'BEFORE  |  AFTER';fitCanvas();
+  }
+  function renderCanvas(){
+    renderRAF=0;const it=currentItem();
+    if(!it){$('imgMeta').textContent=t('noPhoto');histogram(null);$('editCount').textContent='0 adjusted';return;}
+    try{
+      renderItemToCanvas(it,preview,previewMax);renderItemToCanvas(it,beforePreview,previewMax,true);showPreview();histogram(preview);
+      const d=outputDims(it),count=Object.values(it.settings).filter(Boolean).length;
+      $('imgMeta').replaceChildren();const name=document.createElement('span'),res=document.createElement('span');name.textContent=it.name;name.title=it.name;res.textContent=d.w+' × '+d.h+' px';$('imgMeta').append(name,res);
+      if($('metaRes'))$('metaRes').textContent=d.w+' × '+d.h+' px';if($('metaRot'))$('metaRot').textContent=it.rotation+'°';
+      if($('metaPreset'))$('metaPreset').textContent=it.presetName||t('customStr');
+      $('editCount').textContent=count+' adjusted';$('photoStatus').textContent=(activeIndex+1)+' / '+items.length+' · '+(isEdited(it)?'Edited':'Original');
+      updateCropReadout();
+    }catch(e){status('Preview error');toast(e.message||'Preview failed','error');}
+  }
+  function scheduleRender(){if(!renderRAF)renderRAF=requestAnimationFrame(renderCanvas);}
+  const holdBtn=$('compareHold');
+  function startCmp(){if(!currentItem()||cropMode)return;comparing=true;holdBtn.classList.add('active');showPreview();}
+  function stopCmp(){if(!comparing)return;comparing=false;holdBtn.classList.remove('active');showPreview();}
+  holdBtn.addEventListener('pointerdown',e=>{holdBtn.setPointerCapture(e.pointerId);startCmp()});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(x=>holdBtn.addEventListener(x,stopCmp));
+  holdBtn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();startCmp();}});
+  holdBtn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')stopCmp()});
+  window.addEventListener('blur',stopCmp);
+  $('compareSplit').onclick=()=>{if(cropMode)return;split=!split;$('compareSplit').classList.toggle('active',split);$('compareSplit').setAttribute('aria-pressed',split);showPreview();};
+  $('splitPosition').oninput=showPreview;
+  function updateControlsState(){
+    const has=!!currentItem(),busy=!!job;
+    $('emptyDrop').style.display=has?'none':'block';canvasWrap.style.display=has?'block':'none';$('stageFloat').style.display=has?'flex':'none';
+    for(const id of ['resetBtn','saveBtn','saveAllBtn','savePresetBtn','rotateBtn','flipBtn','clearCropBtn','resetAllBtn','autoToneBtn','resetTabBtn'])$(id).disabled=!has||busy;
+    $('applyCropBtn').disabled=!has||!cropMode||busy;$('applyCropFloat').hidden=!cropMode;$('applyCropFloat').disabled=!has||busy;
+    $('syncAllBtn').disabled=items.length<2||busy;$('undoBtn').disabled=!undoStack.length||busy;$('redoBtn').disabled=!redoStack.length||busy;
+    $('openBtn').disabled=busy;$('fileInput').disabled=busy;$('cancelJob').disabled=!!job?.cancel;
+    $('compareHold').disabled=cropMode;$('compareSplit').disabled=cropMode;
+    document.querySelectorAll('.preset-card, .ratio-btn, .slider-val, .slider-reset, .tab-pane input[type=range]').forEach(el=>el.disabled=!has||busy);
+    $('batchCount').textContent='Batch: '+items.length+' · '+items.filter(isEdited).length+' edited';
+    if(!has){$('photoStatus').textContent='0 photos';$('compareLabel').classList.remove('show');$('splitPosition').classList.remove('show');}
+  }
+  function buildSliders(){
+    for(const p of ['light','color','skin','effects','colors'])$('pane-'+p).replaceChildren();
+    const makeup=$('pane-makeup'),note=makeup.querySelector('.note-box');makeup.replaceChildren(note);
+    const skinNote=document.createElement('div');skinNote.className='note-box';skinNote.textContent=tr('Color-based skin mask. Similar orange or brown objects may also be affected.','အသားရောင်ကို ခန့်မှန်းပြင်သည်။ ဆင်တူသော လိမ္မော်/အညိုရောင် ပစ္စည်းများကိုပါ သက်ရောက်နိုင်သည်။');$('pane-skin').append(skinNote);
+    for(const tool of tools){
+      const card=document.createElement('div');card.className='slider-card';card.id='card-'+tool.key;
+      const row=document.createElement('div');row.className='slider-top';const label=document.createElement('label');label.htmlFor='rng-'+tool.key;
+      if(tool.color){const dot=document.createElement('span');dot.className='swatch';dot.style.background=tool.color;label.append(dot);}
+      label.append(document.createTextNode(tool.label[lang]));if(['mkEyePop','mkBrow','mkContour','mkHighlight'].includes(tool.key))label.title='Approximate tonal adjustment; no facial landmark detection';
+      const val=document.createElement('input');val.id='val-'+tool.key;val.type='number';val.min=tool.min;val.max=tool.max;val.step=1;val.className='slider-val';val.title='Enter exact value';val.setAttribute('aria-label',tool.label[lang]+' value');row.append(label,val);
+      const bottom=document.createElement('div');bottom.className='slider-bottom';const rng=document.createElement('input');rng.type='range';rng.id='rng-'+tool.key;rng.min=tool.min;rng.max=tool.max;rng.step=1;
+      const reset=document.createElement('button');reset.className='slider-reset';reset.textContent='↺';reset.title='Reset '+tool.label[lang];reset.setAttribute('aria-label',reset.title);bottom.append(rng,reset);card.append(row,bottom);$('pane-'+tool.pane).append(card);
+      function change(v){const it=currentItem();if(!it||job)return;v=clamp(Math.round(Number(v)||0),tool.min,tool.max);
+        if(!sliderSession||sliderSession.key!==tool.key){finishSlider();sliderSession={key:tool.key,before:snapshot([it]),label:tool.label[lang]};}
+        it.settings[tool.key]=v;it.presetName='';rng.value=val.value=v;card.classList.toggle('changed',v!==0);markPreset();scheduleRender();queueThumb(it);updateControlsState();}
+      rng.addEventListener('input',()=>change(rng.value));rng.addEventListener('change',finishSlider);rng.addEventListener('blur',finishSlider);
+      val.addEventListener('change',()=>{change(val.value);finishSlider();});val.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();val.blur();}});
+      reset.onclick=()=>{change(0);finishSlider();};val.ondblclick=()=>{change(0);finishSlider();};
+    }
     syncSliders();
-    renderPresets();
-    updateBatchCountText();
-    renderCanvas();
   }
-
-  $('langBtn').onclick = () => { lang = lang === 'my' ? 'en' : 'my'; applyLanguage(); };
-
-  function updateBatchCountText() { $('batchCount').textContent = `Batch: ${items.length}`; }
-
-  function buildSliders() {
-    ['light', 'color', 'skin', 'effects', 'colors'].forEach(p => $('pane-' + p).innerHTML = '');
-    const makeupPane = $('pane-makeup');
-    const noteBox = makeupPane.querySelector('.note-box');
-    makeupPane.innerHTML = '';
-    if (noteBox) makeupPane.appendChild(noteBox);
-
-    const it = currentItem();
-    const s = it ? it.settings : defaults;
-    tools.forEach(tool => {
-      const card = document.createElement('div');
-      card.className = 'slider-card';
-      const dot = tool.color ? `<span class="swatch" style="background:${tool.color}"></span>` : '';
-      card.innerHTML = `
-        <div class="slider-top">
-          <span>${dot}${tool.label[lang]}</span>
-          <span class="slider-val" id="val-${tool.key}" title="${t('dblReset')}">${s[tool.key]}</span>
-        </div>
-        <input type="range" id="rng-${tool.key}" min="${tool.min}" max="${tool.max}" value="${s[tool.key]}">
-      `;
-      $('pane-' + tool.pane).appendChild(card);
-
-      const rng = card.querySelector('input');
-      const val = card.querySelector('.slider-val');
-
-      rng.addEventListener('input', () => {
-        const cur = currentItem();
-        if (!cur) return;
-        cur.settings[tool.key] = Number(rng.value);
-        cur.presetName = '';
-        val.textContent = cur.settings[tool.key];
-        renderPresets();
-        renderCanvas();
-        updateThumbPreview(activeIndex);
-      });
-
-      val.addEventListener('dblclick', () => {
-        const cur = currentItem();
-        if (!cur) return;
-        cur.settings[tool.key] = 0;
-        rng.value = 0;
-        val.textContent = 0;
-        renderCanvas();
-        updateThumbPreview(activeIndex);
-      });
-    });
-  }
-
-  function syncSliders() {
-    const it = currentItem();
-    const s = it ? it.settings : defaults;
-    tools.forEach(tool => {
-      const rng = $('rng-' + tool.key);
-      const val = $('val-' + tool.key);
-      if (rng && val) { rng.value = s[tool.key]; val.textContent = s[tool.key]; }
-    });
-  }
-
-  function togglePreset(name, obj) {
-    const it = currentItem();
-    if (!it) return;
-    if (it.presetName === name) {
-      it.settings = { ...defaults };
-      it.presetName = '';
-      syncSliders(); renderPresets(); renderCanvas(); updateThumbPreview(activeIndex);
-      toast(t('toastPresetOff'));
-      return;
+  function syncSliders(){const s=currentItem()?.settings||defaults;tools.forEach(k=>{const rng=$('rng-'+k.key),val=$('val-'+k.key);if(rng){rng.value=val.value=s[k.key];$('card-'+k.key).classList.toggle('changed',!!s[k.key]);}});}
+  function markPreset(){const active=currentItem()?.presetName||'';document.querySelectorAll('.preset-card').forEach(b=>{const on=b.dataset.name===active;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});if($('metaPreset'))$('metaPreset').textContent=active||t('customStr');}
+  function togglePreset(name,s){const it=currentItem();if(!it||job)return;const off=it.presetName===name;edit([it],name,()=>{it.settings=off?{...defaults}:normalizeSettings(s);it.presetName=off?'':name;});toast(off?t('toastPresetOff'):name+' ✓');}
+  function renderPresets(){
+    const scroll=$('presetScroll'),savedScroll=scroll.scrollTop,find=$('presetSearch').value.toLowerCase().trim();scroll.replaceChildren();
+    const groups=[...(customPresets.length?[[tr('★ My Saved Presets','★ သိမ်းထားသော Preset များ'),customPresets.map((p,i)=>({...p,index:i}))]]:[]),...Object.entries(presetGroups).map(([name,entries])=>[name,Object.entries(entries).map(([name,settings])=>({name,settings}))])];
+    let n=0;
+    for(const [name,entries] of groups){const shown=entries.filter(p=>!find||name.toLowerCase().includes(find)||p.name.toLowerCase().includes(find));if(!shown.length)continue;
+      const gt=document.createElement('div');gt.className='group-title';gt.textContent=name;scroll.append(gt);const grid=document.createElement('div');grid.className='preset-grid';
+      shown.forEach(p=>{n++;const btn=document.createElement('button');btn.className='preset-card';btn.dataset.name=p.name;btn.title=p.name;const lbl=document.createElement('span');lbl.textContent=p.name;btn.append(lbl);btn.onclick=()=>togglePreset(p.name,p.settings);
+        if(p.index!==undefined){const line=document.createElement('div');line.style.cssText='display:flex;gap:4px;align-items:stretch';btn.style.flex='1';const del=document.createElement('button');del.className='btn danger';del.style.cssText='height:auto;padding:0 8px';del.textContent='×';del.title='Delete '+p.name;del.onclick=()=>{if(!confirm('Delete preset "'+p.name+'"?'))return;customPresets.splice(p.index,1);if(!safeWrite(PRESET_STORAGE,customPresets))toast('Preset storage unavailable','warn');renderPresets();toast(t('toastPresetDel'));};line.append(btn,del);grid.append(line);}else grid.append(btn);
+      });scroll.append(grid);
     }
-    it.settings = { ...defaults, ...obj };
-    it.presetName = name;
-    syncSliders(); renderPresets(); renderCanvas(); updateThumbPreview(activeIndex);
-    toast(`${name} applied`);
+    if(!n){const msg=document.createElement('div');msg.className='note-box';msg.textContent=tr('No matching presets','Preset ရှာမတွေ့ပါ');scroll.append(msg);}
+    const info=document.createElement('div');info.className='info-box';for(const [label,id] of [[t('resLabel'),'metaRes'],[t('presetLabel'),'metaPreset'],[t('rotLabel'),'metaRot']]){const row=document.createElement('div');row.className='info-row';const a=document.createElement('span'),b=document.createElement('b');a.textContent=label;b.id=id;b.textContent='—';row.append(a,b);info.append(row);}scroll.append(info);scroll.scrollTop=savedScroll;markPreset();updateControlsState();
+    const it=currentItem();if(it){const d=outputDims(it);$('metaRes').textContent=d.w+' × '+d.h+' px';$('metaRot').textContent=it.rotation+'°';}
   }
-
-  function renderPresets() {
-    const it = currentItem();
-    const activeName = it ? it.presetName : '';
-    const scroll = $('presetScroll');
-    scroll.innerHTML = '';
-
-    if (customPresets.length) {
-      const gt = document.createElement('div');
-      gt.className = 'group-title';
-      gt.textContent = lang === 'my' ? '★ သိမ်းထားသော Preset များ' : '★ My Saved Presets';
-      scroll.appendChild(gt);
-
-      const grid = document.createElement('div');
-      grid.className = 'preset-grid';
-      customPresets.forEach((p, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'preset-card' + (activeName === p.name ? ' active' : '');
-        const lbl = document.createElement('span');
-        lbl.textContent = p.name;
-        const del = document.createElement('span');
-        del.className = 'preset-del';
-        del.textContent = '×';
-        del.onclick = e => {
-          e.stopPropagation();
-          customPresets.splice(idx, 1);
-          localStorage.setItem(PRESET_STORAGE, JSON.stringify(customPresets));
-          renderPresets();
-          toast(t('toastPresetDel'));
-        };
-        btn.append(lbl, del);
-        btn.onclick = () => togglePreset(p.name, p.settings);
-        grid.appendChild(btn);
-      });
-      scroll.appendChild(grid);
-    }
-
-    Object.entries(presetGroups).forEach(([groupName, map]) => {
-      const gt = document.createElement('div');
-      gt.className = 'group-title';
-      gt.textContent = groupName;
-      scroll.appendChild(gt);
-
-      const grid = document.createElement('div');
-      grid.className = 'preset-grid';
-      Object.entries(map).forEach(([name, obj]) => {
-        const btn = document.createElement('button');
-        btn.className = 'preset-card' + (activeName === name ? ' active' : '');
-        btn.textContent = name;
-        btn.onclick = () => togglePreset(name, obj);
-        grid.appendChild(btn);
-      });
-      scroll.appendChild(grid);
-    });
-
-    const info = document.createElement('div');
-    info.className = 'info-box';
-    info.innerHTML = `
-      <div class="info-row"><span>${t('resLabel')}</span><b id="metaRes">-</b></div>
-      <div class="info-row"><span>${t('presetLabel')}</span><b id="metaPreset">${activeName || t('customStr')}</b></div>
-      <div class="info-row"><span>${t('rotLabel')}</span><b id="metaRot">${it ? it.rotation : 0}°</b></div>
-      <div class="info-row"><span>Reset</span><b>${t('dblReset')}</b></div>
-    `;
-    scroll.appendChild(info);
-  }
-
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      $('pane-' + btn.dataset.pane).classList.add('active');
-      setCropMode(btn.dataset.pane === 'crop' && !!currentItem());
-    };
-  });
-
-  $('openBtn').onclick = () => $('fileInput').click();
-  $('emptyDrop').onclick = () => $('fileInput').click();
-
-  stage.addEventListener('dragover', e => { e.preventDefault(); $('emptyDrop').classList.add('dragover'); });
-  stage.addEventListener('dragleave', () => $('emptyDrop').classList.remove('dragover'));
-  stage.addEventListener('drop', e => {
-    e.preventDefault();
-    $('emptyDrop').classList.remove('dragover');
-    const files = Array.from(e.dataTransfer?.files || []).filter(f => f.type.startsWith('image/'));
-    if (files.length) addFiles(files);
-  });
-
-  $('fileInput').onchange = e => {
-    const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
-    if (files.length) addFiles(files);
-    e.target.value = '';
-  };
-
-  function addFiles(files) {
-    let loaded = 0;
-    files.forEach(file => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        items.push({
-          id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          name: file.name.replace(/\.[^.]+$/, ''),
-          img, thumbUrl: url,
-          settings: { ...defaults },
-          rotation: 0, flipX: false,
-          crop: { x: 0, y: 0, w: 1, h: 1 },
-          presetName: ''
-        });
-        loaded++;
-        if (activeIndex === -1) activeIndex = 0;
-        updateControlsState(); renderFilmstrip(); renderPresets(); syncSliders(); renderCanvas();
-        if (loaded === files.length) toast(t('toastAdded')(files.length));
-      };
-      img.src = url;
-    });
-  }
-
-  function updateControlsState() {
-    const has = items.length > 0;
-    $('emptyDrop').style.display = has ? 'none' : 'block';
-    canvasWrap.style.display = has ? 'block' : 'none';
-    $('stageFloat').style.display = has ? 'flex' : 'none';
-    ['syncAllBtn', 'resetBtn', 'resetAllBtn', 'saveBtn', 'saveAllBtn', 'savePresetBtn', 'applyCropBtn', 'clearCropBtn', 'rotateBtn', 'flipBtn']
-      .forEach(id => $(id).disabled = !has);
-    updateBatchCountText();
-  }
-
-  function renderFilmstrip() {
-    const list = $('filmList');
-    list.innerHTML = '';
-    items.forEach((it, idx) => {
-      const el = document.createElement('div');
-      el.className = 'thumb' + (idx === activeIndex ? ' active' : '');
-      const img = document.createElement('img');
-      img.src = it.thumbUrl;
-      const badge = document.createElement('div');
-      badge.className = 'thumb-badge';
-      badge.textContent = it.presetName ? it.presetName.split(' ')[0] : `#${idx + 1}`;
-      const rm = document.createElement('div');
-      rm.className = 'thumb-rm';
-      rm.textContent = '×';
-      rm.onclick = e => {
-        e.stopPropagation();
-        items.splice(idx, 1);
-        if (activeIndex >= items.length) activeIndex = items.length - 1;
-        updateControlsState(); renderFilmstrip(); renderPresets(); syncSliders(); renderCanvas();
-      };
-      el.append(img, badge, rm);
-      el.onclick = () => {
-        activeIndex = idx;
-        setCropMode(false);
-        zoom = 1; panX = 0; panY = 0; applyTransform();
-        renderFilmstrip(); renderPresets(); syncSliders(); renderCanvas();
-      };
-      list.appendChild(el);
-    });
-  }
-
-  function updateThumbPreview(idx) {
-    const it = items[idx];
-    const thumb = $('filmList').children[idx];
-    if (!it || !thumb) return;
-    const badge = thumb.querySelector('.thumb-badge');
-    if (badge) badge.textContent = it.presetName ? it.presetName.split(' ')[0] : `#${idx + 1}`;
-  }
-
-  $('syncAllBtn').onclick = () => {
-    const src = currentItem();
-    if (!src || items.length < 2) return toast(lang === 'my' ? 'Sync လုပ်ရန် ပုံ ၂ ပုံအထက် ရှိရပါမည်' : 'Add at least 2 photos to sync');
-    items.forEach((it, idx) => {
-      if (idx === activeIndex) return;
-      it.settings = { ...src.settings };
-      it.presetName = src.presetName;
-      updateThumbPreview(idx);
-    });
-    toast(t('toastSynced')(items.length));
-  };
-
-  $('resetBtn').onclick = () => {
-    const it = currentItem();
-    if (!it) return;
-    it.settings = { ...defaults };
-    it.rotation = 0; it.flipX = false;
-    it.crop = { x: 0, y: 0, w: 1, h: 1 };
-    it.presetName = '';
-    zoom = 1; panX = 0; panY = 0; applyTransform();
-    setCropMode(false); syncSliders(); renderPresets(); renderCanvas(); updateThumbPreview(activeIndex);
-    toast(t('toastResetOne'));
-  };
-
-  $('resetAllBtn').onclick = () => {
-    if (!items.length) return;
-    items.forEach((it, idx) => {
-      it.settings = { ...defaults };
-      it.rotation = 0; it.flipX = false;
-      it.crop = { x: 0, y: 0, w: 1, h: 1 };
-      it.presetName = '';
-      updateThumbPreview(idx);
-    });
-    zoom = 1; panX = 0; panY = 0; applyTransform();
-    setCropMode(false); syncSliders(); renderPresets(); renderCanvas();
-    toast(t('toastResetAll'));
-  };
-
-  function getRotatedDims(it) {
-    const rot = it.rotation % 180 !== 0;
-    return { w: rot ? it.img.naturalHeight : it.img.naturalWidth, h: rot ? it.img.naturalWidth : it.img.naturalHeight };
-  }
-
-  function applyColorOverlay(tctx, w, h, amt, rgb) {
-    if (!amt) return;
-    tctx.save();
-    tctx.globalCompositeOperation = amt > 0 ? 'soft-light' : 'color';
-    const [r, g, b] = rgb;
-    tctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.45, Math.abs(amt) / 100 * 0.36)})`;
-    tctx.fillRect(0, 0, w, h);
-    tctx.restore();
-  }
-
-  function renderItemToCanvas(it, target, exporting = false) {
-    const dims = getRotatedDims(it);
-    const sx = it.crop.x * dims.w, sy = it.crop.y * dims.h;
-    const sw = Math.max(1, it.crop.w * dims.w), sh = Math.max(1, it.crop.h * dims.h);
-
-    const maxSide = exporting ? (exportMax === 0 ? Math.max(sw, sh) : exportMax) : 1800;
-    const scale = Math.min(1, maxSide / Math.max(sw, sh));
-    const w = Math.max(1, Math.round(sw * scale)), h = Math.max(1, Math.round(sh * scale));
-
-    target.width = w; target.height = h;
-    const tctx = target.getContext('2d', { willReadFrequently: true });
-
-    const base = document.createElement('canvas');
-    base.width = dims.w; base.height = dims.h;
-    const bctx = base.getContext('2d');
-    bctx.save();
-    bctx.translate(dims.w / 2, dims.h / 2);
-    bctx.rotate(it.rotation * Math.PI / 180);
-    bctx.scale(it.flipX ? -1 : 1, 1);
-    bctx.drawImage(it.img, -it.img.naturalWidth / 2, -it.img.naturalHeight / 2);
-    bctx.restore();
-    tctx.drawImage(base, sx, sy, sw, sh, 0, 0, w, h);
-
-    if (!comparing) {
-      const s = it.settings;
-      const b = Math.max(0, 100 + s.brightness + s.exposure * 0.65 + s.skinLuminance * 0.14 + s.mkFoundation * 0.1 + s.mkHighlight * 0.12 + s.colWhite * 0.12 - s.colBlack * 0.12);
-      const c = Math.max(0, 100 + s.contrast + s.clarity * 0.16 + s.dehaze * 0.22 + s.mkContour * 0.18 + s.mkBrow * 0.12 - s.skinSmooth * 0.08 - s.mkPowder * 0.12);
-      const sat = Math.max(0, 100 + s.saturation + s.vibrance * 0.65 + s.skinPeach * 0.08);
-
-      const filtered = document.createElement('canvas');
-      filtered.width = w; filtered.height = h;
-      const fctx = filtered.getContext('2d');
-      fctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${sat}%) hue-rotate(${s.hue}deg) grayscale(${s.grayscale}%) sepia(${s.sepia}%) blur(${s.blur}px)`;
-      fctx.drawImage(target, 0, 0);
-      tctx.clearRect(0, 0, w, h);
-      tctx.drawImage(filtered, 0, 0);
-
-      const smoothAmt = Math.max(s.skinSmooth, s.mkFoundation * 0.7, s.mkPowder * 0.6);
-      if (smoothAmt > 0) {
-        tctx.save();
-        tctx.globalAlpha = smoothAmt / 100 * 0.28;
-        tctx.filter = 'blur(6px)';
-        tctx.drawImage(target, 0, 0);
-        tctx.restore();
-      }
-
-      if (s.glow > 0 || s.mkHighlight > 0) {
-        tctx.save();
-        tctx.globalAlpha = Math.max(s.glow, s.mkHighlight * 0.8) / 100 * 0.35;
-        tctx.filter = 'blur(14px)';
-        tctx.drawImage(target, 0, 0);
-        tctx.restore();
-      }
-
-      applyColorOverlay(tctx, w, h, s.temperature, s.temperature > 0 ? [255,145,55] : [65,145,255]);
-      applyColorOverlay(tctx, w, h, s.skinWarmth,  s.skinWarmth > 0  ? [255,175,110] : [120,175,235]);
-      applyColorOverlay(tctx, w, h, s.skinPeach,   [255,180,145]);
-      applyColorOverlay(tctx, w, h, s.skinRedness, s.skinRedness > 0 ? [235,95,95] : [120,210,185]);
-      applyColorOverlay(tctx, w, h, s.lipCheekTint,[240,120,155]);
-      applyColorOverlay(tctx, w, h, s.mkBlush,     [244,114,182]);
-      applyColorOverlay(tctx, w, h, s.mkFoundation,[245,213,186]);
-      applyColorOverlay(tctx, w, h, s.tint,        s.tint > 0        ? [220,70,150] : [70,190,120]);
-
-      applyColorOverlay(tctx, w, h, s.colPink,     [244,114,182]);
-      applyColorOverlay(tctx, w, h, s.colRed,      [239,68,68]);
-      applyColorOverlay(tctx, w, h, s.colWhite,    [248,250,252]);
-      applyColorOverlay(tctx, w, h, s.colBlue,     [59,130,246]);
-      applyColorOverlay(tctx, w, h, s.colYellow,   [250,204,21]);
-      applyColorOverlay(tctx, w, h, s.colGreen,    [34,197,94]);
-      applyColorOverlay(tctx, w, h, s.colBrown,    [146,64,14]);
-      applyColorOverlay(tctx, w, h, s.colBlack,    [17,24,39]);
-      applyColorOverlay(tctx, w, h, s.colCoral,    [251,113,133]);
-      applyColorOverlay(tctx, w, h, s.colLavender, [192,132,252]);
-      applyColorOverlay(tctx, w, h, s.colTeal,     [45,212,191]);
-      applyColorOverlay(tctx, w, h, s.colGold,     [234,179,8]);
-
-      if (s.highlights || s.shadows || s.whites || s.blacks || s.fade || s.grain || s.dehaze) {
-        const id = tctx.getImageData(0, 0, w, h), d = id.data;
-        const shW0 = s.shadows / 100 * 0.65, hiW0 = s.highlights / 100 * 0.65;
-        const whW0 = s.whites / 100 * 0.45, blW0 = s.blacks / 100 * 0.45;
-        const fade = s.fade / 100, dh = s.dehaze / 100 * 0.25;
-        let seed = 133742;
-        for (let i = 0; i < d.length; i += 4) {
-          const lum = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
-          const shW = (1 - lum) * (1 - lum), hiW = lum * lum;
-          for (let k = 0; k < 3; k++) {
-            let v = d[i + k];
-            v += shW0 * shW * 105 + hiW0 * hiW * 105 + whW0 * hiW * 65 + blW0 * shW * 65;
-            v = (v - 128) * (1 + dh) + 128;
-            v = v * (1 - fade * 0.22) + fade * 28;
-            if (s.grain) {
-              seed = (seed * 1664525 + 1013904223) >>> 0;
-              v += ((seed / 4294967296) - 0.5) * s.grain * 0.6;
-            }
-            d[i + k] = Math.max(0, Math.min(255, v));
-          }
-        }
-        tctx.putImageData(id, 0, 0);
-      }
-
-      const sharpAmt = Math.max(s.sharpness, s.mkEyePop * 0.75);
-      if (sharpAmt > 0) {
-        const src = tctx.getImageData(0, 0, w, h), d = src.data, copy = new Uint8ClampedArray(d), amt = sharpAmt / 100 * 0.6;
-        for (let y = 1; y < h - 1; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const i = (y * w + x) * 4;
-            for (let k = 0; k < 3; k++) {
-              const blur = (copy[i - 4 + k] + copy[i + 4 + k] + copy[i - w * 4 + k] + copy[i + w * 4 + k]) / 4;
-              d[i + k] = Math.max(0, Math.min(255, copy[i + k] + (copy[i + k] - blur) * amt));
-            }
-          }
-        }
-        tctx.putImageData(src, 0, 0);
-      }
-
-      const vigAmt = Math.max(s.vignette, s.mkContour * 0.35);
-      if (vigAmt > 0) {
-        const r = Math.max(w, h) * 0.72;
-        const g = tctx.createRadialGradient(w / 2, h / 2, r * 0.25, w / 2, h / 2, r);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, `rgba(0,0,0,${vigAmt / 100 * 0.82})`);
-        tctx.fillStyle = g;
-        tctx.fillRect(0, 0, w, h);
+  $('presetSearch').oninput=renderPresets;
+  function refresh(){syncSliders();markPreset();updateControlsState();scheduleRender();}
+  function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{const v=i18n[lang][el.dataset.i18n];if(typeof v==='string')el.textContent=v;});$('langBtn').textContent=lang==='my'?'🌐 EN':'🌐 MY';$('presetSearch').placeholder=tr('Search presets…','Preset ရှာရန်…');buildSliders();renderPresets();refresh();}
+  $('langBtn').onclick=()=>{finishSlider();lang=lang==='my'?'en':'my';applyLanguage();persist();};
+  const app=document.querySelector('.app');
+  function mobileView(view){app.dataset.mobile=view;document.querySelectorAll('.mobile-switch button').forEach(b=>b.classList.toggle('active',b.dataset.mobile===view));requestAnimationFrame(fitCanvas);}
+  document.querySelectorAll('.mobile-switch button').forEach(b=>b.onclick=()=>mobileView(b.dataset.mobile));
+  function setPane(p){pane=p;document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.toggle('active',b.dataset.pane===p);b.setAttribute('aria-selected',b.dataset.pane===p);});document.querySelectorAll('.tab-pane').forEach(b=>b.classList.toggle('active',b.id==='pane-'+p));}
+  document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{setPane(b.dataset.pane);setCropMode(pane==='crop'&&!!currentItem());});
+  $('resetTabBtn').onclick=()=>{const it=currentItem();if(!it)return;if(pane==='crop'){edit([it],'Reset crop & transform',()=>{it.crop=fullCrop();it.rotation=0;it.flipX=false;});setCropMode(false);}else edit([it],'Reset '+pane,()=>{tools.filter(k=>k.pane===pane).forEach(k=>it.settings[k.key]=0);it.presetName='';});toast('Tab reset');};
+  function updateCropReadout(){const it=currentItem();if(!it)return;const d=outputDims(it);$('cropReadout').textContent=cropMode?Math.round(d.w*draftCrop.w)+' × '+Math.round(d.h*draftCrop.h)+' px':d.w+' × '+d.h+' px';}
+  function ratioNorm(){if(ratioLock==='free')return null;const [a,b]=ratioLock.split(':').map(Number),d=outputDims(currentItem());return (a/b)/(d.w/d.h);}
+  function centerDraft(){const asp=ratioNorm();let w=.86,h=.86;if(asp){w=Math.min(.86,.86*asp);h=w/asp;}draftCrop={x:(1-w)/2,y:(1-h)/2,w,h};positionCropBox();}
+  function setCropMode(on){cropMode=!!on&&!!currentItem();$('cropOverlay').classList.toggle('active',cropMode);$('toggleCropFloat').classList.toggle('active',cropMode);if(cropMode){stopCmp();split=false;$('compareSplit').classList.remove('active');showPreview();fit();centerDraft();}updateControlsState();updateCropReadout();}
+  function positionCropBox(){const box=$('cropBox');Object.assign(box.style,{left:draftCrop.x*100+'%',top:draftCrop.y*100+'%',width:draftCrop.w*100+'%',height:draftCrop.h*100+'%'});updateCropReadout();}
+  $('toggleCropFloat').onclick=()=>{if(cropMode){setCropMode(false);return;}setPane('crop');setCropMode(true);};
+  document.querySelectorAll('.ratio-btn').forEach(b=>b.onclick=()=>{ratioLock=b.dataset.ratio;document.querySelectorAll('.ratio-btn').forEach(o=>o.classList.toggle('active',o===b));if(!cropMode)setCropMode(true);else centerDraft();if(innerWidth<=780)mobileView('photo');});
+  const cropBox=$('cropBox');
+  cropBox.addEventListener('pointerdown',e=>{if(!cropMode||job)return;e.stopPropagation();e.preventDefault();cropBox.setPointerCapture(e.pointerId);dragState={id:e.pointerId,handle:e.target.dataset.handle||'move',x:e.clientX,y:e.clientY,rect:canvasWrap.getBoundingClientRect(),orig:{...draftCrop}};});
+  cropBox.addEventListener('pointermove',e=>{
+    if(dragState?.id!==e.pointerId)return;const {orig:o,handle:a,rect}=dragState,dx=(e.clientX-dragState.x)/rect.width,dy=(e.clientY-dragState.y)/rect.height;let {x,y,w,h}=o;
+    if(a==='move'){x=clamp(o.x+dx,0,1-o.w);y=clamp(o.y+dy,0,1-o.h);}
+    else{
+      const west=a.includes('w'),east=a.includes('e'),north=a.includes('n'),south=a.includes('s'),asp=ratioNorm();
+      if(!asp){let right=x+w,bot=y+h;if(west)x=clamp(x+dx,0,right-.015);if(east)right=clamp(right+dx,x+.015,1);if(north)y=clamp(y+dy,0,bot-.015);if(south)bot=clamp(bot+dy,y+.015,1);w=right-x;h=bot-y;}
+      else{const ax=west?o.x+o.w:east?o.x:o.x+o.w/2,ay=north?o.y+o.h:south?o.y:o.y+o.h/2;
+        let nw=west?o.w-dx:east?o.w+dx:(north?o.h-dy:o.h+dy)*asp;if((west||east)&&(north||south)){const by=(north?o.h-dy:o.h+dy)*asp;if(Math.abs(by-o.w)>Math.abs(nw-o.w))nw=by;}
+        const mw=west?ax:east?1-ax:2*Math.min(ax,1-ax),mh=north?ay:south?1-ay:2*Math.min(ay,1-ay);w=clamp(nw,Math.min(.015,mw,mh*asp),Math.min(mw,mh*asp));h=w/asp;x=west?ax-w:east?ax:ax-w/2;y=north?ay-h:south?ay:ay-h/2;
       }
     }
-    return { w, h };
-  }
-
-  function renderCanvas() {
-    const it = currentItem();
-    if (!it) { $('imgMeta').innerHTML = `<span>${t('noPhoto')}</span>`; return; }
-    const { w, h } = renderItemToCanvas(it, canvas, false);
-    const resEl = $('metaRes'); if (resEl) resEl.textContent = `${w} × ${h}`;
-    const rotEl = $('metaRot'); if (rotEl) rotEl.textContent = `${it.rotation}°`;
-    $('imgMeta').innerHTML = `<span>${it.name}</span><span>${w} × ${h} px</span>`;
-  }
-
-  const holdBtn = $('compareHold');
-  const startCmp = () => { if (!currentItem()) return; comparing = true; holdBtn.classList.add('active'); renderCanvas(); };
-  const stopCmp  = () => { if (!comparing) return; comparing = false; holdBtn.classList.remove('active'); renderCanvas(); };
-  holdBtn.addEventListener('mousedown', startCmp);
-  window.addEventListener('mouseup', stopCmp);
-
-  function setCropMode(on) {
-    cropMode = on;
-    $('cropOverlay').classList.toggle('active', on);
-    $('toggleCropFloat').classList.toggle('active', on);
-    if (on) { zoom = 1; panX = 0; panY = 0; applyTransform(); draftCrop = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 }; positionCropBox(); }
-  }
-
-  $('toggleCropFloat').onclick = () => { if (currentItem()) setCropMode(!cropMode); };
-
-  function positionCropBox() {
-    const box = $('cropBox');
-    box.style.left = (draftCrop.x * 100) + '%'; box.style.top = (draftCrop.y * 100) + '%';
-    box.style.width = (draftCrop.w * 100) + '%'; box.style.height = (draftCrop.h * 100) + '%';
-  }
-
-  document.querySelectorAll('.ratio-btn').forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll('.ratio-btn').forEach(b => b.classList.toggle('active', b === btn));
-      ratioLock = btn.dataset.ratio;
-      if (ratioLock === 'free') return;
-      const [rw, rh] = ratioLock.split(':').map(Number);
-      const rect = canvasWrap.getBoundingClientRect();
-      const targetAspect = rw / rh, imgAspect = rect.width / Math.max(1, rect.height);
-      let w = 0.8, h = (w * imgAspect) / targetAspect;
-      if (h > 0.85) { h = 0.85; w = (h * targetAspect) / imgAspect; }
-      draftCrop = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
-      positionCropBox();
-    };
+    draftCrop={x,y,w,h};positionCropBox();
   });
-
-  let dragState = null;
-  $('cropBox').addEventListener('mousedown', e => {
-    e.stopPropagation();
-    const handle = e.target.dataset.handle || 'move';
-    const rect = canvasWrap.getBoundingClientRect();
-    dragState = { handle, startX: e.clientX, startY: e.clientY, rect, orig: { ...draftCrop } };
-  });
-
-  window.addEventListener('mousemove', e => {
-    if (!dragState) return;
-    const dx = (e.clientX - dragState.startX) / dragState.rect.width;
-    const dy = (e.clientY - dragState.startY) / dragState.rect.height;
-    let { x, y, w, h } = dragState.orig;
-    const hdl = dragState.handle;
-    if (hdl === 'move') { x = Math.max(0, Math.min(1 - w, x + dx)); y = Math.max(0, Math.min(1 - h, y + dy)); }
-    else {
-      if (hdl.includes('e')) w = Math.max(0.1, Math.min(1 - x, w + dx));
-      if (hdl.includes('s')) h = Math.max(0.1, Math.min(1 - y, h + dy));
-      if (hdl.includes('w')) { const nx = Math.max(0, Math.min(x + w - 0.1, x + dx)); w += x - nx; x = nx; }
-      if (hdl.includes('n')) { const ny = Math.max(0, Math.min(y + h - 0.1, y + dy)); h += y - ny; y = ny; }
-      if (ratioLock !== 'free') {
-        const [rw, rh] = ratioLock.split(':').map(Number);
-        const asp = (rw / rh) / (dragState.rect.width / Math.max(1, dragState.rect.height));
-        h = Math.min(1 - y, w / asp);
-      }
-    }
-    draftCrop = { x, y, w, h };
-    positionCropBox();
-  });
-
-  window.addEventListener('mouseup', () => { dragState = null; });
-
-  $('applyCropBtn').onclick = () => {
-    const it = currentItem(); if (!it) return;
-    it.crop = { x: it.crop.x + draftCrop.x * it.crop.w, y: it.crop.y + draftCrop.y * it.crop.h, w: it.crop.w * draftCrop.w, h: it.crop.h * draftCrop.h };
-    setCropMode(false); renderCanvas(); toast(t('toastCropDone'));
-  };
-
-  $('clearCropBtn').onclick = () => {
-    const it = currentItem(); if (!it) return;
-    it.crop = { x: 0, y: 0, w: 1, h: 1 };
-    renderCanvas(); toast(t('toastCropReset'));
-  };
-
-  $('rotateBtn').onclick = () => { const it = currentItem(); if (!it) return; it.rotation = (it.rotation + 90) % 360; it.crop = { x: 0, y: 0, w: 1, h: 1 }; renderCanvas(); };
-  $('flipBtn').onclick = () => { const it = currentItem(); if (!it) return; it.flipX = !it.flipX; renderCanvas(); };
-
-  $('savePresetBtn').onclick = () => { $('presetNameInput').value = ''; $('presetModal').classList.add('open'); $('presetNameInput').focus(); };
-  $('cancelPresetBtn').onclick = () => $('presetModal').classList.remove('open');
-  $('confirmPresetBtn').onclick = () => {
-    const it = currentItem(); const name = $('presetNameInput').value.trim();
-    if (!it || !name) return;
-    customPresets.unshift({ name, settings: { ...it.settings } });
-    localStorage.setItem(PRESET_STORAGE, JSON.stringify(customPresets));
-    it.presetName = name;
-    renderPresets(); updateThumbPreview(activeIndex);
-    $('presetModal').classList.remove('open'); toast(t('toastPresetSaved'));
-  };
-
-  $('settingsBtn').onclick = () => $('settingsModal').classList.add('open');
-  $('closeSettingsBtn').onclick = () => $('settingsModal').classList.remove('open');
-  $('settingsModal').onclick = e => { if (e.target === $('settingsModal')) $('settingsModal').classList.remove('open'); };
-  $('exportFormat').onchange = e => { exportFormat = e.target.value; $('exportQuality').disabled = exportFormat === 'image/png'; };
-  $('exportQuality').oninput = e => { exportQuality = Number(e.target.value) / 100; $('exportQualityVal').textContent = e.target.value + '%'; };
-  $('exportMax').onchange = e => { exportMax = Number(e.target.value); };
-
-  function downloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(name=>cropBox.addEventListener(name,()=>dragState=null));
+  function applyCrop(){const it=currentItem();if(!it||!cropMode||job)return;const d=draftCrop;edit([it],'Crop',()=>{const c=it.crop;it.crop={x:c.x+d.x*c.w,y:c.y+d.y*c.h,w:c.w*d.w,h:c.h*d.h};});setCropMode(false);toast(t('toastCropDone'));}
+  $('applyCropBtn').onclick=applyCrop;$('applyCropFloat').onclick=applyCrop;
+  $('clearCropBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Reset crop',()=>it.crop=fullCrop());setCropMode(false);toast(t('toastCropReset'));};
+  $('rotateBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Rotate 90°',()=>{const c=it.crop;it.crop=it.flipX?{x:c.y,y:1-c.x-c.w,w:c.h,h:c.w}:{x:1-c.y-c.h,y:c.x,w:c.h,h:c.w};it.rotation=(it.rotation+90)%360;});setCropMode(false);fit();};
+  $('flipBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Flip horizontal',()=>{it.flipX=!it.flipX;it.crop.x=1-it.crop.x-it.crop.w;});setCropMode(false);};
+  function resetPhoto(it){it.settings={...defaults};it.rotation=0;it.flipX=false;it.crop=fullCrop();it.presetName='';}
+  $('resetBtn').onclick=()=>{const it=currentItem();if(!it)return;edit([it],'Reset photo',()=>resetPhoto(it));setCropMode(false);fit();toast(t('toastResetOne'));};
+  $('resetAllBtn').onclick=()=>{if(!items.length||!confirm(tr('Reset all photos? You can undo this.','ပုံအားလုံး Reset လုပ်မလား။ Undo ပြန်လုပ်နိုင်ပါသည်။')))return;edit(items,'Reset all photos',()=>items.forEach(resetPhoto));setCropMode(false);fit();toast(t('toastResetAll'));};
+  $('syncAllBtn').onclick=()=>{const it=currentItem();if(!it||items.length<2)return;edit(items,'Sync all adjustments',()=>items.forEach(p=>{p.settings={...it.settings};p.presetName=it.presetName;}));toast(t('toastSynced')(items.length));};
+  $('autoToneBtn').onclick=()=>{const it=currentItem();if(!it||job)return;const c=makeCanvas(1,1);renderItemToCanvas(it,c,256,true);const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data,bins=new Uint32Array(256);let n=0,sum=0;
+    for(let i=0;i<data.length;i+=4)if(data[i+3]){const v=Math.round(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2]);bins[v]++;sum+=v;n++;}
+    if(!n)return toast('No visible pixels','warn');function quantile(q){let s=0;for(let i=0;i<256;i++){s+=bins[i];if(s>=n*q)return i;}return 255;}
+    const low=quantile(.05),high=quantile(.95),mean=sum/n;
+    edit([it],'Auto tone',()=>{Object.assign(it.settings,{exposure:Math.round(clamp(Math.log2(124/Math.max(20,mean))*45,-30,30)),contrast:Math.round(clamp((185-(high-low))*.19,-18,24)),highlights:Math.round(clamp((219-high)*.38,-35,15)),shadows:Math.round(clamp((42-low)*.45,-15,28)),whites:0,blacks:0,vibrance:12});it.presetName='';});toast('Auto tone applied · Fine-tune with sliders');};
+  function selectPhoto(idx){if(idx<0||idx>=items.length)return;finishSlider();activeIndex=idx;stopCmp();setCropMode(false);fit();renderFilmstrip();refresh();mobileView('photo');$('filmList').children[idx]?.scrollIntoView({block:'nearest',inline:'nearest'});}
+  function removePhoto(it){if(job)return;finishSlider();const idx=items.indexOf(it);if(idx<0)return;const selected=currentItem();URL.revokeObjectURL(it.url);items.splice(idx,1);thumbQueue.delete(it);for(const stack of [undoStack,redoStack]){for(const entry of stack){entry.before=entry.before.filter(x=>x.id!==it.id);entry.after=entry.after.filter(x=>x.id!==it.id);}}undoStack=undoStack.filter(e=>e.before.length);redoStack=redoStack.filter(e=>e.before.length);activeIndex=selected===it?Math.min(idx,items.length-1):items.indexOf(selected);
+    setCropMode(false);split=false;$('compareSplit').classList.remove('active');stopCmp();fit();renderFilmstrip();refresh();if(!items.length){canvas.width=canvas.height=1;preview.width=preview.height=1;beforePreview.width=beforePreview.height=1;}
   }
-
-  $('saveBtn').onclick = () => {
-    const it = currentItem(); if (!it) return;
-    const out = document.createElement('canvas');
-    renderItemToCanvas(it, out, true);
-    const ext = exportFormat === 'image/png' ? '.png' : '.jpg';
-    out.toBlob(blob => {
-      if (!blob) return toast('Save Error');
-      downloadBlob(blob, `${it.name}_MGJEN${ext}`);
-      toast(t('toastSavedOne'));
-    }, exportFormat, exportQuality);
-  };
-
-  $('saveAllBtn').onclick = () => {
-    if (!items.length) return;
-    const ext = exportFormat === 'image/png' ? '.png' : '.jpg';
-    items.forEach((it, idx) => {
-      setTimeout(() => {
-        const out = document.createElement('canvas');
-        renderItemToCanvas(it, out, true);
-        out.toBlob(blob => { if (blob) downloadBlob(blob, `${String(idx + 1).padStart(2, '0')}_${it.name}_MGJEN${ext}`); }, exportFormat, exportQuality);
-      }, idx * 260);
-    });
-    toast(t('toastSavingAll')(items.length));
-  };
-
-  applyLanguage();
+  function renderFilmstrip(){const list=$('filmList'),scroll=list.scrollLeft;list.replaceChildren();
+    items.forEach((it,idx)=>{const el=document.createElement('div');el.className='thumb'+(idx===activeIndex?' active':'')+(isEdited(it)?' edited':'');el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Select '+it.name);el.title=it.name;el.dataset.id=it.id;
+      const img=document.createElement('img');img.alt=it.name;img.src=it.thumb||it.url;img.loading='lazy';const badge=document.createElement('div');badge.className='thumb-badge';badge.textContent=isEdited(it)?'✓ '+(it.presetName?.split(' ')[0]||'Edited'):'#'+(idx+1);
+      const rm=document.createElement('button');rm.className='thumb-rm';rm.textContent='×';rm.title='Remove '+it.name;rm.setAttribute('aria-label',rm.title);rm.onclick=e=>{e.stopPropagation();removePhoto(it);};el.append(img,badge,rm);el.onclick=()=>selectPhoto(idx);el.onkeydown=e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectPhoto(idx);}};list.append(el);
+    });list.scrollLeft=scroll;
+  }
+  function updateThumb(it){if(!items.includes(it))return;try{const c=makeCanvas(1,1);renderItemToCanvas(it,c,180);it.thumb=c.toDataURL('image/jpeg',.82);const el=Array.from($('filmList').children).find(x=>x.dataset.id===it.id);if(el){el.querySelector('img').src=it.thumb;el.classList.toggle('edited',!!isEdited(it));el.querySelector('.thumb-badge').textContent=isEdited(it)?'✓ '+(it.presetName?.split(' ')[0]||'Edited'):'#'+(items.indexOf(it)+1);}}catch(e){console.warn('Thumbnail:',e);}}
+  function queueThumb(it){thumbQueue.add(it);clearTimeout(thumbTimer);thumbTimer=setTimeout(drainThumbs,160);}
+  async function drainThumbs(){if(thumbRunning)return;thumbRunning=true;while(thumbQueue.size){if(job){await new Promise(r=>setTimeout(r,200));continue;}const it=thumbQueue.values().next().value;thumbQueue.delete(it);updateThumb(it);await nextFrame();}thumbRunning=false;}
+  function decode(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({img,url});img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Unsupported or damaged image'));};img.src=url;});}
+  async function addFiles(files){
+    if(job)return toast('Please finish the current job','warn');files=Array.from(files);if(!files.length)return;
+    const j=setJob(tr('Importing','ပုံများထည့်နေသည်'),files.length);let added=0,failed=0;
+    try{for(let i=0;i<files.length&&!j.cancel;i++){await nextFrame();try{const f=files[i];if(!f.type.startsWith('image/')&&!/\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(f.name))throw Error('Not an image');
+      const {img,url}=await decode(f);if(j.cancel){URL.revokeObjectURL(url);break;}const it={id:'p'+(++seq),name:f.name.replace(/\.[^.]+$/,'')||'Photo',url,img,settings:{...defaults},rotation:0,flipX:false,crop:fullCrop(),presetName:''};items.push(it);queueThumb(it);added++;
+      if(activeIndex<0){activeIndex=0;refresh();} }catch(e){failed++;console.warn(e);}updateJob(i+1);}
+    }finally{finishJob(added+' added'+(failed?' · '+failed+' failed':'')+(j.cancel?' · cancelled':''));renderFilmstrip();refresh();if(added)mobileView('photo');toast(added+' photo(s) added'+(failed?' · '+failed+' unsupported/damaged':''),failed?'warn':'');}
+  }
+  $('openBtn').onclick=()=>$('fileInput').click();$('emptyDrop').onclick=()=>$('fileInput').click();$('emptyOpenBtn').onclick=e=>{e.stopPropagation();$('fileInput').click();};
+  $('fileInput').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';addFiles(files);};
+  stage.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();stage.classList.add('dragover');}});
+  stage.addEventListener('dragleave',e=>{if(!stage.contains(e.relatedTarget))stage.classList.remove('dragover');});
+  stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('dragover');addFiles(e.dataTransfer.files);});
+  window.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault();});window.addEventListener('drop',e=>{if(e.dataTransfer.files.length)e.preventDefault();});
+  window.addEventListener('paste',e=>{if(e.target.matches?.('input,textarea'))return;const files=Array.from(e.clipboardData?.files||[]);if(files.length){e.preventDefault();addFiles(files);}});
+  function closeModal(id){$(id).classList.remove('open');}
+  $('savePresetBtn').onclick=()=>{$('presetNameInput').value='';$('presetModal').classList.add('open');$('presetNameInput').focus();};
+  $('cancelPresetBtn').onclick=()=>closeModal('presetModal');
+  $('confirmPresetBtn').onclick=()=>{const it=currentItem(),name=$('presetNameInput').value.trim();if(!it||!name)return toast('Enter a preset name','warn');if(Object.values(presetGroups).some(g=>Object.keys(g).includes(name)))return toast('Choose a unique custom preset name','warn');
+    const existing=customPresets.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());if(existing>=0&&!confirm('Replace existing preset "'+name+'"?'))return;
+    const p={name,settings:{...it.settings}};if(existing>=0)customPresets[existing]=p;else customPresets.unshift(p);const saved=safeWrite(PRESET_STORAGE,customPresets);it.presetName=name;closeModal('presetModal');$('presetSearch').value='';renderPresets();queueThumb(it);toast(saved?t('toastPresetSaved'):'Preset kept for this session only',saved?'':'warn');};
+  $('presetNameInput').onkeydown=e=>{if(e.key==='Enter')$('confirmPresetBtn').click();};
+  $('settingsBtn').onclick=()=>$('settingsModal').classList.add('open');$('closeSettingsBtn').onclick=()=>closeModal('settingsModal');
+  for(const id of ['presetModal','settingsModal'])$(id).onclick=e=>{if(e.target===$(id))closeModal(id);};
+  function syncConfig(){$('exportFormat').value=exportFormat;$('exportQuality').value=Math.round(exportQuality*100);$('exportQualityVal').textContent=Math.round(exportQuality*100)+'%';$('exportQuality').disabled=exportFormat==='image/png';$('exportMax').value=exportMax;$('batchMode').value=batchMode;$('previewQuality').value=previewMax;}
+  $('exportFormat').onchange=e=>{exportFormat=e.target.value;syncConfig();persist();};
+  $('exportQuality').oninput=e=>{exportQuality=Number(e.target.value)/100;$('exportQualityVal').textContent=e.target.value+'%';};$('exportQuality').onchange=persist;
+  $('exportMax').onchange=e=>{exportMax=Number(e.target.value);persist();};
+  $('batchMode').onchange=e=>{batchMode=e.target.value;persist();};
+  $('previewQuality').onchange=e=>{previewMax=Number(e.target.value);persist();scheduleRender();};
+  function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+  const cleanName=name=>name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,120)||'Photo';
+  function canvasBlob(c,format,quality){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Image encoding failed')),format,quality));}
+  async function encode(it,opts){const out=makeCanvas(1,1);try{renderItemToCanvas(it,out,opts.max,false);
+    if(opts.format==='image/jpeg'){const ctx=out.getContext('2d');ctx.save();ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.restore();}
+    const blob=await canvasBlob(out,opts.format,opts.quality);if(blob.type!==opts.format)throw Error('Selected image format is not supported by this browser');return blob;
+    }finally{out.width=out.height=1;}}
+  // ZIP STORE records and CRC32, UTF-8 names; no dependencies or browser multi-download prompts.
+  const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?(n>>>1)^0xedb88320:n>>>1;return n>>>0;});
+  function crc32(bytes){let n=0xffffffff;for(const v of bytes)n=(n>>>8)^crcTable[(n^v)&255];return(n^0xffffffff)>>>0;}
+  function zipHeader(length,fields){const bytes=new Uint8Array(length),view=new DataView(bytes.buffer);for(const [offset,n,size] of fields)size===2?view.setUint16(offset,n,true):view.setUint32(offset,n,true);return bytes;}
+  async function makeZip(entries){const parts=[],central=[];let offset=0,centralSize=0;const encoder=new TextEncoder(),date=new Date(),dt=((Math.max(1980,date.getFullYear())-1980)<<9)|((date.getMonth()+1)<<5)|date.getDate(),time=(date.getHours()<<11)|(date.getMinutes()<<5)|(date.getSeconds()>>1);
+    if(entries.length>65535)throw Error('Too many files for ZIP; export smaller batches');
+    for(const {name,blob} of entries){const bytes=new Uint8Array(await blob.arrayBuffer()),n=encoder.encode(name),size=bytes.length,crc=crc32(bytes);if(offset+size+512>0xffffffff)throw Error('ZIP exceeds 4 GB; export smaller batches');
+      const local=zipHeader(30,[[0,0x04034b50,4],[4,20,2],[6,0x800,2],[10,time,2],[12,dt,2],[14,crc,4],[18,size,4],[22,size,4],[26,n.length,2]]);parts.push(local,n,blob);
+      const directory=zipHeader(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x800,2],[12,time,2],[14,dt,2],[16,crc,4],[20,size,4],[24,size,4],[28,n.length,2],[42,offset,4]]);central.push(directory,n);centralSize+=directory.length+n.length;offset+=local.length+n.length+size;
+    }if(offset+centralSize+22>0xffffffff)throw Error('ZIP exceeds 4 GB');return new Blob([...parts,...central,zipHeader(22,[[0,0x06054b50,4],[8,entries.length,2],[10,entries.length,2],[12,centralSize,4],[16,offset,4]])],{type:'application/zip'});
+  }
+  async function exportPhotos(all){
+    if(job||!currentItem())return;finishSlider();const list=all?[...items]:[currentItem()],opts={format:exportFormat,quality:exportQuality,max:exportMax,batch:batchMode},ext=opts.format==='image/png'?'.png':opts.format==='image/webp'?'.webp':'.jpg';
+    const j=setJob('Exporting',list.length),entries=[];let succeeded=0,failed=0;
+    try{for(let i=0;i<list.length&&!j.cancel;i++){await nextFrame();try{const it=list[i],blob=await encode(it,opts),name=(all?String(i+1).padStart(3,'0')+'_':'')+cleanName(it.name)+'_MGJEN'+ext;
+      if(j.cancel)break;if(all&&opts.batch==='zip')entries.push({name,blob});else downloadBlob(blob,name);succeeded++;
+      }catch(e){failed++;console.error(e);toast(e.message||'Export failed','error');}updateJob(i+1);}
+      if(entries.length){status('Packaging ZIP…');await nextFrame();const zip=await makeZip(entries);downloadBlob(zip,'MGJEN_Batch_'+new Date().toISOString().slice(0,10)+'.zip');}
+      const msg=succeeded+' exported'+(failed?' · '+failed+' failed':'')+(j.cancel?' · cancelled':'');finishJob(msg);toast(msg,failed?'warn':'');
+    }catch(e){finishJob('Export failed');toast(e.message,'error');}
+  }
+  $('saveBtn').onclick=()=>exportPhotos(false);$('saveAllBtn').onclick=()=>exportPhotos(true);
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){for(const id of ['presetModal','settingsModal'])closeModal(id);if(cropMode)setCropMode(false);stopCmp();return;}
+    if(e.target.matches?.('input,textarea,select')||document.querySelector('.modal.open'))return;
+    const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+    if(mod&&k==='z'){e.preventDefault();history(e.shiftKey);return;}if(mod&&k==='y'){e.preventDefault();history(true);return;}
+    if(mod&&k==='s'){e.preventDefault();exportPhotos(e.shiftKey);return;}if(mod&&k==='o'){e.preventDefault();if(!job)$('fileInput').click();return;}
+    if(!currentItem()||mod||job||e.target.matches?.('button'))return;
+    if(k==='arrowleft')selectPhoto(activeIndex-1);if(k==='arrowright')selectPhoto(activeIndex+1);if(k==='0')fit();if(k==='+'||k==='=')setZoom(zoom*1.25);if(k==='-')setZoom(zoom/1.25);if(k==='c')$('toggleCropFloat').click();if(k==='b')$('compareSplit').click();
+  });
+  syncConfig();applyLanguage();renderFilmstrip();updateControlsState();
 })();
 </script>
 </body>

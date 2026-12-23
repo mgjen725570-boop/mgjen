@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12151c">
 <title>MGJEN-PHOTO STUDIO v9.4 AI-Ready — Pro Batch Darkroom</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='35%25' cy='30%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%231d2538'/%3E%3Cstop offset='100%25' stop-color='%23090c14'/%3E%3C/radialGradient%3E%3ClinearGradient id='neon' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='55%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='64' cy='64' r='58' fill='url(%23bg)' stroke='url(%23neon)' stroke-width='6'/%3E%3Ctext x='64' y='78' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='52' letter-spacing='-2' fill='%23f8fafc'%3EMJ%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='35%25' cy='30%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%231d2538'/%3E%3Cstop offset='100%25' stop-color='%23090c14'/%3E%3C/radialGradient%3E%3ClinearGradient id='neon' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='55%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='64' cy='64' r='58' fill='url(%23bg)' stroke='url(%23neon)' stroke-width='6'/%3E%3Ctext x='64' y='78' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='52' letter-spacing='-2' fill='%23f8fafc'%3EMJ%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #0b0d11;
@@ -889,6 +891,29 @@
   .ext-tag.lrtemplate { background: rgba(236, 72, 153, 0.2); color: #f9a8d4; }
   .ext-tag.json { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
 
+
+  .mj-neon-logo {
+    width: 78px;
+    height: 78px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 28px;
+    letter-spacing: -1px;
+    color: #f8fafc;
+    background: radial-gradient(circle at 30% 25%, #1e293b 0%, #090c14 78%);
+    border: 2.5px solid #22d3ee;
+    box-shadow:
+      0 0 12px rgba(34, 211, 238, 0.75),
+      0 0 26px rgba(168, 85, 247, 0.55),
+      inset 0 0 14px rgba(236, 72, 153, 0.35);
+    text-shadow:
+      0 0 8px rgba(34, 211, 238, 0.9),
+      0 0 18px rgba(236, 72, 153, 0.7);
+  }
+
 </style>
 </head>
 <body>
@@ -976,9 +1001,9 @@
   <div class="center-col">
     <main class="stage" id="stage">
       <div class="empty-drop" id="emptyDrop">
-        <div class="ico">📷</div>
+        <div class="mj-neon-logo" aria-label="MJ Logo">MJ</div>
         <h3 data-i18n="dropTitle">ဘောလုံးပွဲ / မင်္ဂလာဆောင် ပုံများ ဆွဲချပါ</h3>
-        <p data-i18n="dropSub">Wheel နဲ့ Zoom ချဲ့ကြည့်နိုင်ပြီး Preset / Makeup / Color ချနိုင်ပါသည်။</p>
+        <p data-i18n="dropSub">ဓာတ်ပုံလေးတွေစိတ်ကြိုက်အလှဆုံးပြင်ဆင်လိုက်ပါ</p>
         <button class="btn primary" id="emptyOpenBtn" data-i18n="addPhotos">📂 ပုံများထည့်</button>
       </div>
 
@@ -1232,7 +1257,7 @@
       exitSave: '💾 Save ထားပြီးထွက်မည်', exitDiscard: '🗑 အပြီးထွက်မည် (ဖျက်မည်)',
       delOne: '🗑 ဒီပုံဖျက်', delAll: '🗑 အကုန်ဖျက်', presetsLib: 'Presets (ထပ်နှိပ်ရင်ဖြုတ်နိုင်)',
       dropTitle: 'ဘောလုံးပွဲ / မင်္ဂလာဆောင် ပုံများ ဆွဲချပါ',
-      dropSub: 'Wheel နဲ့ Zoom ချဲ့ကြည့်နိုင်ပြီး Preset / Makeup / Color ချနိုင်ပါသည်။',
+      dropSub: 'ဓာတ်ပုံလေးတွေစိတ်ကြိုက်အလှဆုံးပြင်ဆင်လိုက်ပါ',
       compareHold: '👁 မူရင်းကြည့်', freeCrop: '✂️ Crop',
       tabLight: 'Light', tabColor: 'Color', tabSkin: 'Skin', tabMakeup: 'Makeup',
       tabEffects: 'Effects', tabColors: 'Colors', tabCrop: 'Crop',
@@ -3287,6 +3312,38 @@
     if (k === 'c') $('toggleCropFloat').click();
     if (k === 'b') $('compareSplit').click();
   });
+
+  
+  (function applyMjShortcutIcon(){
+    try {
+      const c = document.createElement('canvas');
+      c.width = 192; c.height = 192;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 54, 14, 96, 96, 96);
+      g.addColorStop(0, '#1e293b');
+      g.addColorStop(1, '#090c14');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(96, 96, 88, 0, Math.PI * 2); ctx.fill();
+      const ring = ctx.createLinearGradient(0, 0, 192, 192);
+      ring.addColorStop(0, '#22d3ee');
+      ring.addColorStop(0.55, '#a855f7');
+      ring.addColorStop(1, '#ec4899');
+      ctx.strokeStyle = ring; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(96, 96, 86, 0, Math.PI * 2); ctx.stroke();
+      ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 18;
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 76px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('MJ', 96, 102);
+      const pngUrl = c.toDataURL('image/png');
+      let link = document.querySelector('link[rel="apple-touch-icon"]');
+      if (!link) { link = document.createElement('link'); link.rel = 'apple-touch-icon'; document.head.appendChild(link); }
+      link.href = pngUrl;
+      let icon = document.querySelector('link[rel="icon"]');
+      if (!icon) { icon = document.createElement('link'); icon.rel = 'icon'; document.head.appendChild(icon); }
+      icon.href = pngUrl;
+    } catch (_) {}
+  })();
 
   syncConfig(); buildSliders(); applyLanguage(); syncAngleControls(); printInfo();
   renderFilmstrip(); updateControlsState(); syncLogoControls(); restoreSession();

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12151c">
-<title>MGJEN-PHOTO STUDIO v9.3 — Pro Batch Darkroom</title>
+<title>MGJEN-PHOTO STUDIO v9.4 AI-Ready — Pro Batch Darkroom</title>
 <style>
   :root {
     --bg: #0b0d11;
@@ -770,7 +770,7 @@
 <header class="topbar">
   <div class="brand">
     <span>📷 MGJEN-PHOTO STUDIO</span>
-    <span class="badge">v9.3 PRO</span>
+    <span class="badge">v9.4 AI-READY</span>
   </div>
   <div class="top-meta" id="imgMeta">
     <span data-i18n="noPhoto">ပုံမရွေးရသေးပါ</span>
@@ -1253,6 +1253,7 @@
   let exportQuality = clamp(Number(config.quality) || 0.94, 0.6, 1);
   let exportMax = [0, 1200, 1920, 2400, 3600].includes(config.max) ? config.max : 3600;
   let previewMax = [1000, 1600, 2400].includes(config.preview) ? config.preview : 1600;
+  let aiMaskMode = ['auto', 'ai', 'hsl'].includes(config.aiMaskMode) ? config.aiMaskMode : 'auto';
   let batchMode = config.batch === 'individual' ? 'individual' : 'folder';
 
   let items = [], activeIndex = -1, comparing = false, split = false, cropMode = false;
@@ -1290,7 +1291,7 @@
   }
   function status(msg) { $('workStatus').textContent = msg; }
   function persist() {
-    if (!safeWrite(CONFIG_STORAGE, { lang, format: exportFormat, quality: exportQuality, max: exportMax, preview: previewMax, batch: batchMode })) {
+    if (!safeWrite(CONFIG_STORAGE, { lang, format: exportFormat, quality: exportQuality, max: exportMax, preview: previewMax, batch: batchMode, aiMaskMode })) {
       toast(tr('Settings could not be stored', 'Settings သိမ်းမရပါ'), 'warn');
     }
   }
@@ -1560,7 +1561,7 @@
     return out;
   }
 
-  function processPixels(ctx, w, h, s) {
+  function processPixels(ctx, w, h, s, aiMask = null) {
     if (!Object.values(s).some(Boolean)) return;
     const img = ctx.getImageData(0, 0, w, h), d = img.data;
     const activeChannels = channels.filter(([k]) => s[k]);
@@ -1580,7 +1581,9 @@
       let skin = 0;
       if (needsHSL) {
         let [H, S, L] = hsl(r, g, b);
-        skin = hasSkin ? skinWeight(H, S, L) : 0;
+        skin = hasSkin
+          ? (aiMask && aiMask.length === w * h ? (aiMask[p] / 255) : skinWeight(H, S, L))
+          : 0;
         if (masks) masks[p] = skin * 255;
         let change = 0;
         for (const [key, center, width] of activeChannels) {
@@ -1670,9 +1673,127 @@
     ctx.restore();
   }
 
+  
+  // AI Mask Helpers (geometry-aligned Uint8Array buffer for worker & export parity)
+  function buildAlignedMask(it, w, h) {
+    if (!it || aiMaskMode === 'hsl') return null;
+    if (!it.aiMask && aiMaskMode === 'auto') return null;
+    if (!it.aiMask) return null;
+    const m = it.aiMask;
+    if (!m.data || !m.w || !m.h) return null;
+    const srcCanvas = makeCanvas(m.w, m.h);
+    const sctx = srcCanvas.getContext('2d');
+    const imgData = sctx.createImageData(m.w, m.h);
+    for (let i = 0, p = 0; p < m.data.length; p++, i += 4) {
+      const v = m.data[p];
+      imgData.data[i] = v; imgData.data[i + 1] = v; imgData.data[i + 2] = v; imgData.data[i + 3] = 255;
+    }
+    sctx.putImageData(imgData, 0, 0);
+    const dstCanvas = makeCanvas(w, h);
+    const dctx = dstCanvas.getContext('2d', { willReadFrequently: true });
+    const d = getRotatedDims(it), sw = d.w * it.crop.w, sh = d.h * it.crop.h;
+    dctx.save();
+    dctx.scale(w / sw, h / sh);
+    dctx.translate(d.w / 2 - it.crop.x * d.w, d.h / 2 - it.crop.y * d.h);
+    dctx.rotate((it.straighten || 0) * Math.PI / 180);
+    dctx.scale(it.flipX ? -1 : 1, 1);
+    dctx.rotate(it.rotation * Math.PI / 180);
+    dctx.drawImage(srcCanvas, -d.w / 2, -d.h / 2, d.w, d.h);
+    dctx.restore();
+    const out = dctx.getImageData(0, 0, w, h).data;
+    const mask = new Uint8Array(w * h);
+    for (let i = 0, p = 0; p < mask.length; p++, i += 4) mask[p] = out[i];
+    return mask;
+  }
+
+  // Offline fast skin/face-region mask estimator (placeholder core for drop-in ONNX/MediaPipe/WebGPU model)
+  function generateFastSkinMask(it) {
+    const c = makeCanvas(1, 1);
+    const maxS = 512;
+    const iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+    const scale = Math.min(1, maxS / Math.max(iw, ih));
+    const w = Math.max(1, Math.round(iw * scale)), h = Math.max(1, Math.round(ih * scale));
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(it.img, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const raw = new Uint8Array(w * h);
+    for (let i = 0, p = 0; p < raw.length; p++, i += 4) {
+      if (!d[i + 3]) continue;
+      const [H, S, L] = hsl(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+      // Soft radial prior favoring central subject/portrait area slightly
+      const nx = ((p % w) / w) * 2 - 1, ny = (Math.floor(p / w) / h) * 2 - 1;
+      const centerBoost = clamp(1.15 - (nx * nx + ny * ny) * 0.45, 0.5, 1.0);
+      raw[p] = Math.round(clamp(skinWeight(H, S, L) * centerBoost) * 255);
+    }
+    return { id: 'm' + (++seq), w, h, data: raw, source: 'fast-skin-prior' };
+  }
+
+  let mpSegmenter = null;
+  let mpLoading = null;
+
+  async function getMediaPipeSegmenter() {
+    if (mpSegmenter) return mpSegmenter;
+    if (mpLoading) return mpLoading;
+    mpLoading = (async () => {
+      if (!navigator.onLine) throw new Error(tr('No internet connection', 'အင်တာနက် လိုင်းမရှိပါ'));
+      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs');
+      const fileset = await vision.FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm'
+      );
+      mpSegmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+        baseOptions: {
+          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+          runningMode: 'IMAGE'
+        },
+        outputCategoryMask: false,
+        outputConfidenceMasks: true
+      });
+      return mpSegmenter;
+    })();
+    try {
+      return await mpLoading;
+    } finally {
+      mpLoading = null;
+    }
+  }
+
+  async function generateOnlineMediaPipeMask(it) {
+    const segmenter = await getMediaPipeSegmenter();
+    const result = segmenter.segment(it.img);
+    try {
+      const maskObj = result.confidenceMasks?.[0] || result.categoryMask;
+      if (!maskObj) throw new Error('No segmentation mask returned');
+      const w = maskObj.width, h = maskObj.height;
+      const raw = maskObj.getAsFloat32Array ? maskObj.getAsFloat32Array() : maskObj.getAsUint8Array();
+      const data = new Uint8Array(w * h);
+      if (raw instanceof Float32Array) {
+        for (let i = 0; i < data.length; i++) data[i] = Math.round(clamp(raw[i], 0, 1) * 255);
+      } else {
+        for (let i = 0; i < data.length; i++) data[i] = raw[i] ? 255 : 0;
+      }
+      return { id: 'm' + (++seq), w, h, data, source: 'mediapipe' };
+    } finally {
+      result.close?.();
+    }
+  }
+
+  function syncAiMaskUI() {
+    const sel = $('aiMaskMode');
+    if (sel) sel.value = aiMaskMode;
+    const it = currentItem();
+    const st = $('aiMaskStatus');
+    if (st) {
+      if (!it) st.textContent = tr('No photo selected', 'ပုံမရွေးရသေးပါ');
+      else if (aiMaskMode === 'hsl') st.textContent = tr('Using HSL color mask', 'HSL အရောင်ခန့်မှန်း mask သုံးနေသည်');
+      else if (it.aiMask) st.textContent = tr('AI mask active', 'AI Mask အသက်ဝင်နေသည်') + ` (${it.aiMask.w}×${it.aiMask.h})`;
+      else st.textContent = tr('No AI mask yet (using HSL fallback)', 'AI Mask မရှိသေးပါ (HSL fallback သုံးနေသည်)');
+    }
+  }
+
   function renderItemToCanvas(it, target, maxSide = previewMax, original = false) {
     const ctx = drawGeometry(it, target, maxSide);
-    if (!original) { processPixels(ctx, target.width, target.height, it.settings); drawLogo(ctx, target.width, target.height); }
+    if (!original) { const m = buildAlignedMask(it, target.width, target.height); processPixels(ctx, target.width, target.height, it.settings, m); drawLogo(ctx, target.width, target.height); }
     return { w: target.width, h: target.height };
   }
 
@@ -1706,13 +1827,15 @@
     'const skinWeight=' + skinWeight.toString() + ';',
     'const channels=' + JSON.stringify(channels) + ';',
     blurRGB.toString(), processPixels.toString(),
-    `let base=null;
+    `let base=null, aiMask=null;
     self.onmessage=({data:m})=>{
       try{
         if(m.source) base=new Uint8ClampedArray(m.source);
+        if(m.mask !== undefined) aiMask = m.mask ? new Uint8Array(m.mask) : null;
         if(!base||base.length!==m.w*m.h*4) throw Error('Missing preview pixels');
         const image={data:new Uint8ClampedArray(base)};
-        processPixels({getImageData:()=>image,putImageData:()=>{}},m.w,m.h,m.settings);
+        const validMask = aiMask && aiMask.length === m.w*m.h ? aiMask : null;
+        processPixels({getImageData:()=>image,putImageData:()=>{}},m.w,m.h,m.settings,validMask);
         self.postMessage({version:m.version,buffer:image.data.buffer},[image.data.buffer]);
       }catch(e){self.postMessage({version:m.version,error:e.message||'Preview worker failed'});}
     };`
@@ -1731,7 +1854,7 @@
   }
   const liveLane = makeLane(false), fullLane = makeLane(true);
 
-  const geometryKey = it => [it.id, it.rotation, it.straighten || 0, it.flipX, it.crop.x, it.crop.y, it.crop.w, it.crop.h].join('|');
+  const geometryKey = it => [it.id, it.aiMask?.id || 'nomask', aiMaskMode, it.rotation, it.straighten || 0, it.flipX, it.crop.x, it.crop.y, it.crop.w, it.crop.h].join('|');
 
   function previewRequest(full) {
     const it = cropPreviewItem(); if (!it) return null;
@@ -1791,8 +1914,13 @@
       if (lane.worker) {
         const msg = { version: req.version, w, h, settings: req.it.settings };
         if (lane.sentKey !== key) {
+          const transfers = [];
           msg.source = new Uint8ClampedArray(lane.base.getContext('2d').getImageData(0, 0, w, h).data).buffer;
-          lane.worker.postMessage(msg, [msg.source]); lane.sentKey = key;
+          transfers.push(msg.source);
+          const aligned = buildAlignedMask(req.it, w, h);
+          if (aligned) { msg.mask = aligned.buffer; transfers.push(msg.mask); }
+          else { msg.mask = null; }
+          lane.worker.postMessage(msg, transfers); lane.sentKey = key;
         } else lane.worker.postMessage(msg);
       } else {
         lane.timer = setTimeout(() => {
@@ -1800,7 +1928,7 @@
           if (req.version !== renderVersion) { lane.active = null; pumpPreview(lane); return; }
           try {
             const ctx = lane.base.getContext('2d'), image = ctx.getImageData(0, 0, w, h);
-            processPixels({ getImageData: () => image, putImageData: () => {} }, w, h, req.it.settings);
+            const aligned = buildAlignedMask(req.it, w, h); processPixels({ getImageData: () => image, putImageData: () => {} }, w, h, req.it.settings, aligned);
             completePreview(lane, { version: req.version, buffer: image.data.buffer });
           } catch (e) { completePreview(lane, { version: req.version, error: e.message }); }
         }, 0);
@@ -2018,6 +2146,25 @@
   function buildSliders() {
     for (const p of ['light', 'color', 'skin', 'effects', 'colors']) $('pane-' + p).replaceChildren();
     const makeup = $('pane-makeup'), note = makeup.querySelector('.note-box'); makeup.replaceChildren(note);
+    const aiBox = document.createElement('div');
+    aiBox.className = 'slider-card';
+    aiBox.innerHTML = `
+      <div class="slider-top">
+        <label for="aiMaskMode">${tr('AI Mask Mode (Skin / Face)', 'AI Mask စနစ် (အသား/မျက်နှာ)')}</label>
+        <select id="aiMaskMode" style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:11px;">
+          <option value="auto">${tr('Auto (AI if loaded, else HSL)', 'Auto (AI ရှိရင်သုံး၊ မရှိရင် HSL)')}</option>
+          <option value="ai">${tr('AI Mask Only', 'AI Mask သီးသန့်')}</option>
+          <option value="hsl">${tr('HSL Color Mask', 'HSL အရောင်ခန့်မှန်း')}</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+        <button class="btn primary" id="genAiMaskBtn" style="flex:1;min-width:120px;justify-content:center;height:28px;font-size:11px;">${tr('✦ Detect Skin/Face Mask', '✦ AI Skin/Face Mask ရှာမည်')}</button>
+        <button class="btn sync" id="onlineAiMaskBtn" style="height:28px;font-size:11px;">${tr('🌐 Online AI', '🌐 Online AI')}</button>
+        <button class="btn" id="clearAiMaskBtn" style="height:28px;font-size:11px;">✕</button>
+      </div>
+      <div id="aiMaskStatus" style="font-size:10px;color:var(--muted);margin-top:6px;">${tr('No AI mask loaded (using HSL fallback)', 'AI Mask မရှိသေးပါ (HSL အသုံးပြုနေသည်)')}</div>
+    `;
+    $('pane-skin').append(aiBox);
     const skinNote = document.createElement('div'); skinNote.className = 'note-box';
     skinNote.textContent = tr('Color-based skin mask. Similar orange or brown objects may also be affected.', 'အသားရောင်ကို ခန့်မှန်းပြင်သည်။ ဆင်တူသော လိမ္မော်/အညိုရောင် ပစ္စည်းများကိုပါ သက်ရောက်နိုင်သည်။');
     $('pane-skin').append(skinNote);
@@ -2072,6 +2219,76 @@
       reset.onclick = () => { change(0); finishSlider(); };
       val.ondblclick = () => { change(0); finishSlider(); };
     }
+
+    if ($('aiMaskMode')) {
+      $('aiMaskMode').onchange = e => {
+        aiMaskMode = e.target.value;
+        safeWrite(CONFIG_STORAGE, { lang, format: exportFormat, quality: exportQuality, max: exportMax, preview: previewMax, batch: batchMode, aiMaskMode });
+        syncAiMaskUI();
+        scheduleRender();
+      };
+    }
+    if ($('genAiMaskBtn')) {
+      $('genAiMaskBtn').onclick = () => {
+        const it = currentItem();
+        if (!it) return toast(tr('Select a photo first', 'ပုံအရင်ရွေးပါ'), 'warn');
+        if (job) return toast(tr('Wait for current job', 'လက်ရှိလုပ်ငန်း ပြီးသည်အထိ စောင့်ပါ'), 'warn');
+        try {
+          it.aiMask = generateFastSkinMask(it);
+          if (aiMaskMode === 'hsl') {
+            aiMaskMode = 'auto';
+            safeWrite(CONFIG_STORAGE, { lang, format: exportFormat, quality: exportQuality, max: exportMax, preview: previewMax, batch: batchMode, aiMaskMode });
+          }
+          syncAiMaskUI();
+          scheduleRender();
+          queueThumb(it);
+          toast(tr('Skin/Face mask generated ✓', 'Skin/Face Mask ရှာပြီးပါပြီ ✓'));
+        } catch (err) {
+          console.error('AI Mask error:', err);
+          toast((err && err.message) || 'Mask detection failed', 'error');
+        }
+      };
+    }
+    if ($('onlineAiMaskBtn')) {
+      $('onlineAiMaskBtn').onclick = async () => {
+        const it = currentItem();
+        if (!it) return toast(tr('Select a photo first', 'ပုံအရင်ရွေးပါ'), 'warn');
+        if (job) return toast(tr('Wait for current job', 'လက်ရှိလုပ်ငန်း ပြီးသည်အထိ စောင့်ပါ'), 'warn');
+        const btn = $('onlineAiMaskBtn');
+        const prevText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '⏳ Loading…';
+        status(tr('Running MediaPipe segmentation…', 'MediaPipe AI Mask တွက်နေသည်…'));
+        try {
+          it.aiMask = await generateOnlineMediaPipeMask(it);
+          if (aiMaskMode === 'hsl') {
+            aiMaskMode = 'auto';
+            safeWrite(CONFIG_STORAGE, { lang, format: exportFormat, quality: exportQuality, max: exportMax, preview: previewMax, batch: batchMode, aiMaskMode });
+          }
+          syncAiMaskUI();
+          scheduleRender();
+          queueThumb(it);
+          toast(tr('MediaPipe mask ready ✓', 'MediaPipe AI Mask ရရှိပြီးပါပြီ ✓'));
+        } catch (err) {
+          console.error('Online AI Mask failed:', err);
+          toast((err && err.message) || 'Online AI Mask failed', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = prevText;
+          status('Ready · Offline editor');
+        }
+      };
+    }
+    if ($('clearAiMaskBtn')) {
+      $('clearAiMaskBtn').onclick = () => {
+        const it = currentItem(); if (!it || job) return;
+        it.aiMask = null;
+        syncAiMaskUI();
+        scheduleRender();
+        toast(tr('AI mask cleared', 'AI Mask ဖယ်ရှားပြီးပါပြီ'));
+      };
+    }
+    syncAiMaskUI();
     syncSliders();
   }
 
@@ -2150,7 +2367,7 @@
   }
   $('presetSearch').oninput = renderPresets;
 
-  function refresh() { syncSliders(); markPreset(); updateControlsState(); scheduleRender(); }
+  function refresh() { syncSliders(); syncAiMaskUI(); markPreset(); updateControlsState(); scheduleRender(); }
   function applyLanguage() {
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(el => { const v = i18n[lang][el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });

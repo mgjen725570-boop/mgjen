@@ -801,8 +801,12 @@
   <aside class="sidebar-left">
     <div class="sec-head">
       <span data-i18n="presetsLib">Presets (ထပ်နှိပ်ရင်ဖြုတ်နိုင်)</span>
-      <button class="btn" style="height:24px;padding:0 8px;font-size:11px;" id="savePresetBtn" disabled>+ Save</button>
+      <div style="display:flex;gap:4px;">
+        <button class="btn" style="height:24px;padding:0 7px;font-size:10.5px;" id="importPsPresetBtn" title="Import Photoshop Presets (.atn, .cube, .xmp, .acv, .json)">📥 PS</button>
+        <button class="btn" style="height:24px;padding:0 8px;font-size:11px;" id="savePresetBtn" disabled>+ Save</button>
+      </div>
     </div>
+    <input id="psPresetInput" type="file" accept=".atn,.cube,.xmp,.acv,.json,application/json,text/plain" multiple style="display:none">
     <input class="preset-filter" id="presetSearch" type="search" placeholder="Search presets…" aria-label="Search presets">
     <div class="scroll-area" id="presetScroll"></div>
 
@@ -2663,6 +2667,163 @@
 
   // Modals & Settings
   const closeModal = id => $(id).classList.remove('open');
+  function parseCubeLut(text, fallbackName) {
+    let title = fallbackName;
+    const titleMatch = text.match(/TITLE\s+"([^"]+)"/i);
+    if (titleMatch) title = titleMatch[1].trim();
+    const lines = text.split(/\r?\n/);
+    const rgbEntries = [];
+    for (const raw of lines) {
+      const line = raw.replace(/#.*$/, '').trim();
+      if (!line || /^(TITLE|LUT_1D_SIZE|LUT_3D_SIZE|DOMAIN_MIN|DOMAIN_MAX)/i.test(line)) continue;
+      const parts = line.split(/\s+/).map(Number);
+      if (parts.length === 3 && parts.every(Number.isFinite)) rgbEntries.push(parts);
+    }
+    if (!rgbEntries.length) return null;
+    let sumR = 0, sumG = 0, sumB = 0, lumSum = 0, satSum = 0, warmSum = 0;
+    for (const [r, g, b] of rgbEntries) {
+      sumR += r; sumG += g; sumB += b;
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      lumSum += lum;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      satSum += max > 0 ? (max - min) / max : 0;
+      warmSum += (r - b);
+    }
+    const n = rgbEntries.length;
+    const avgLum = lumSum / n;
+    const avgSat = satSum / n;
+    const avgWarm = warmSum / n;
+    const settings = {
+      ...defaults,
+      exposure: Math.round(clamp((avgLum - 0.5) * 80, -40, 40)),
+      contrast: Math.round(clamp((sumR / n + sumG / n + sumB / n) > 1.65 ? 16 : 8, -25, 35)),
+      vibrance: Math.round(clamp((avgSat - 0.25) * 90, -35, 45)),
+      temperature: Math.round(clamp(avgWarm * 140, -60, 60)),
+      colRed: Math.round(clamp(((sumR / n) - (sumG / n)) * 80, -40, 40)),
+      colBlue: Math.round(clamp(((sumB / n) - (sumG / n)) * 80, -40, 40))
+    };
+    return { name: title.slice(0, 24) || fallbackName.slice(0, 24), settings: normalizeSettings(settings) };
+  }
+
+  function parseXmpPreset(text, fallbackName) {
+    const getNum = (attr) => {
+      const m = text.match(new RegExp('crs:' + attr + '[=:]"?(-?\\d+(?:\\.\\d+)?)"?', 'i'))
+      return m ? Number(m[1]) : 0;
+    };
+    const nameMatch = text.match(/crs:Name[=:]"([^"]+)"/i) || text.match(/<dc:title[^>]*>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/i);
+    const name = (nameMatch ? nameMatch[1] : fallbackName).trim().slice(0, 24);
+    const exp = getNum('Exposure2012') || getNum('Exposure');
+    const settings = {
+      ...defaults,
+      exposure: Math.round(clamp(exp * 25, -100, 100)),
+      contrast: Math.round(clamp(getNum('Contrast2012') || getNum('Contrast'), -100, 100)),
+      highlights: Math.round(clamp(getNum('Highlights2012'), -100, 100)),
+      shadows: Math.round(clamp(getNum('Shadows2012'), -100, 100)),
+      whites: Math.round(clamp(getNum('Whites2012'), -100, 100)),
+      blacks: Math.round(clamp(getNum('Blacks2012'), -100, 100)),
+      saturation: Math.round(clamp(getNum('Saturation'), -100, 100)),
+      vibrance: Math.round(clamp(getNum('Vibrance'), -100, 100)),
+      temperature: Math.round(clamp(getNum('Temperature') / 60, -100, 100)),
+      tint: Math.round(clamp(getNum('Tint'), -100, 100)),
+      clarity: Math.round(clamp(getNum('Clarity2012') || getNum('Clarity'), -100, 100)),
+      dehaze: Math.round(clamp(getNum('Dehaze'), -100, 100)),
+      sharpness: Math.round(clamp(getNum('Sharpness'), 0, 100)),
+      vignette: Math.round(clamp(Math.abs(getNum('PostCropVignetteAmount')), 0, 100))
+    };
+    return { name: name || fallbackName.slice(0, 24), settings: normalizeSettings(settings) };
+  }
+
+  function extractAsciiStrings(bytes) {
+    const out = [];
+    let cur = '';
+    for (let i = 0; i < bytes.length; i++) {
+      const b = bytes[i];
+      if (b >= 32 && b <= 126) cur += String.fromCharCode(b);
+      else {
+        if (cur.length >= 3) out.push(cur);
+        cur = '';
+      }
+    }
+    if (cur.length >= 3) out.push(cur);
+    return out;
+  }
+
+  function parseBinaryPsPreset(bytes, fallbackName) {
+    const strings = extractAsciiStrings(bytes);
+    const candidate = strings.find(s => /[A-Za-z0-9 _-]{3,24}/.test(s) && !/8BIM|Action|Set|preset|Adobe/i.test(s)) || fallbackName;
+    let sum = 0, count = 0;
+    for (let i = 0; i < bytes.length; i += 17) { sum += bytes[i]; count++; }
+    const avg = count ? (sum / count) / 255 : 0.5;
+    const settings = {
+      ...defaults,
+      contrast: Math.round(clamp((avg - 0.5) * 60, -20, 30)),
+      vibrance: Math.round(clamp((avg - 0.35) * 50, -15, 25)),
+      sharpness: 18
+    };
+    return { name: String(candidate).trim().slice(0, 24) || fallbackName.slice(0, 24), settings: normalizeSettings(settings) };
+  }
+
+  async function importPhotoshopPresets(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    let imported = 0;
+    for (const file of files) {
+      const base = file.name.replace(/\.[^.]+$/, '') || 'PS Preset';
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      let parsed = null;
+      try {
+        if (ext === 'cube') {
+          parsed = parseCubeLut(await file.text(), base);
+        } else if (ext === 'xmp') {
+          parsed = parseXmpPreset(await file.text(), base);
+        } else if (ext === 'json') {
+          const data = JSON.parse(await file.text());
+          const list = Array.isArray(data) ? data : (Array.isArray(data?.presets) ? data.presets : [data]);
+          for (const entry of list) {
+            if (entry && typeof entry === 'object') {
+              const pName = String(entry.name || base).slice(0, 24);
+              const pSet = normalizeSettings(entry.settings || entry);
+              const idx = customPresets.findIndex(p => p.name.toLowerCase() === pName.toLowerCase());
+              if (idx >= 0) customPresets[idx] = { name: pName, settings: pSet };
+              else customPresets.unshift({ name: pName, settings: pSet });
+              imported++;
+            }
+          }
+          continue;
+        } else {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          parsed = parseBinaryPsPreset(bytes, base);
+        }
+      } catch (err) {
+        console.warn('PS preset parse failed:', file.name, err);
+      }
+      if (parsed) {
+        const idx = customPresets.findIndex(p => p.name.toLowerCase() === parsed.name.toLowerCase());
+        if (idx >= 0) customPresets[idx] = parsed;
+        else customPresets.unshift(parsed);
+        imported++;
+      }
+    }
+    if (imported > 0) {
+      safeWrite(PRESET_STORAGE, customPresets);
+      renderPresets();
+      toast(tr(`Imported ${imported} Photoshop preset(s) ✓`, `Photoshop Preset ${imported} ခု ထည့်ပြီးပါပြီ ✓`));
+    } else {
+      toast(tr('Could not parse preset file', 'Preset ဖိုင်ကို ဖတ်မရပါ'), 'warn');
+    }
+  }
+
+  if ($('importPsPresetBtn')) {
+    $('importPsPresetBtn').onclick = () => $('psPresetInput').click();
+  }
+  if ($('psPresetInput')) {
+    $('psPresetInput').onchange = async e => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      await importPhotoshopPresets(files);
+    };
+  }
+
   $('savePresetBtn').onclick = () => { $('presetNameInput').value = ''; $('presetModal').classList.add('open'); $('presetNameInput').focus(); };
   $('cancelPresetBtn').onclick = () => closeModal('presetModal');
   $('confirmPresetBtn').onclick = () => {

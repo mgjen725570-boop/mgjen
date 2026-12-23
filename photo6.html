@@ -763,6 +763,132 @@
     #currentPhotoName { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* External Presets Floating Box & Button */
+  .ext-preset-bar {
+    padding: 8px 12px 0;
+    display: flex;
+    gap: 6px;
+  }
+  .btn.ext-btn {
+    width: 100%;
+    justify-content: space-between;
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(59, 130, 246, 0.2));
+    border: 1px solid rgba(168, 85, 247, 0.48);
+    color: #e9d5ff;
+    font-weight: 700;
+    font-size: 11.5px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+  }
+  .btn.ext-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(59, 130, 246, 0.32));
+    border-color: rgba(192, 132, 252, 0.7);
+  }
+  .ext-count-badge {
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(168, 85, 247, 0.35);
+    color: #f3e8ff;
+    border: 1px solid rgba(216, 180, 254, 0.4);
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .presets-host {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ext-preset-box {
+    position: absolute;
+    inset: 6px 8px 8px 8px;
+    z-index: 25;
+    background: #141822;
+    border: 1px solid rgba(168, 85, 247, 0.55);
+    border-radius: 12px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .ext-preset-box.open {
+    display: flex;
+  }
+  .ext-box-head {
+    padding: 9px 10px;
+    background: rgba(168, 85, 247, 0.14);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #f3e8ff;
+  }
+  .ext-box-actions {
+    padding: 8px 10px 6px;
+    display: flex;
+    gap: 5px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(11, 13, 17, 0.45);
+  }
+  .ext-box-search {
+    margin: 7px 10px 0;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 7px;
+    width: calc(100% - 20px);
+    font-size: 11.5px;
+    user-select: text;
+  }
+  .ext-box-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ext-empty {
+    padding: 20px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.55;
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    border-radius: 9px;
+    background: rgba(25, 29, 39, 0.5);
+  }
+  .ext-item-row {
+    display: flex;
+    gap: 4px;
+    align-items: stretch;
+  }
+  .ext-item-row .preset-card {
+    flex: 1;
+    min-width: 0;
+  }
+  .ext-tag {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+    text-transform: uppercase;
+    flex: none;
+  }
+  .ext-tag.xmp { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+  .ext-tag.cube { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  .ext-tag.lrtemplate { background: rgba(236, 72, 153, 0.2); color: #f9a8d4; }
+  .ext-tag.json { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+
 </style>
 </head>
 <body>
@@ -801,14 +927,31 @@
   <aside class="sidebar-left">
     <div class="sec-head">
       <span data-i18n="presetsLib">Presets (ထပ်နှိပ်ရင်ဖြုတ်နိုင်)</span>
-      <div style="display:flex;gap:4px;">
-        <button class="btn" style="height:24px;padding:0 7px;font-size:10.5px;" id="importPsPresetBtn" title="Import Photoshop Presets (.atn, .cube, .xmp, .acv, .json)">📥 PS</button>
-        <button class="btn" style="height:24px;padding:0 8px;font-size:11px;" id="savePresetBtn" disabled>+ Save</button>
+      <button class="btn" style="height:24px;padding:0 8px;font-size:11px;" id="savePresetBtn" disabled>+ Save</button>
+    </div>
+    <div class="ext-preset-bar">
+      <button class="btn ext-btn" id="extPresetToggleBtn" type="button" title="Open External Presets Box (Photoshop / Lightroom)">
+        <span>📁 ပြင်ပ Presets ဖိုင်</span>
+        <span class="ext-count-badge" id="extPresetCount">0</span>
+      </button>
+    </div>
+    <input id="psPresetInput" type="file" accept=".xmp,.lrtemplate,.cube,.atn,.acv,.json,application/json,text/plain" multiple style="display:none">
+    <div class="presets-host">
+      <input class="preset-filter" id="presetSearch" type="search" placeholder="Search presets…" aria-label="Search presets">
+      <div class="scroll-area" id="presetScroll"></div>
+      <div class="ext-preset-box" id="extPresetBox" role="region" aria-label="External Presets">
+        <div class="ext-box-head">
+          <span>📁 ပြင်ပ Presets (PS / LR)</span>
+          <button class="btn" id="extPresetCloseBtn" style="height:24px;padding:0 7px;font-size:11px;" title="Close">✕</button>
+        </div>
+        <div class="ext-box-actions">
+          <button class="btn primary" id="importPsPresetBtn" style="flex:1;height:27px;justify-content:center;font-size:11px;" title="Add multiple preset files (.xmp, .lrtemplate, .cube, .atn, .acv, .json)">＋ ဖိုင်များထည့်မည်</button>
+          <button class="btn danger" id="clearExtPresetsBtn" style="height:27px;padding:0 8px;font-size:10.5px;" title="Clear all external presets">🗑 အကုန်ဖျက်</button>
+        </div>
+        <input class="ext-box-search" id="extPresetSearch" type="search" placeholder="ပြင်ပ Preset ရှာရန်…" aria-label="Search external presets">
+        <div class="ext-box-list" id="extPresetList"></div>
       </div>
     </div>
-    <input id="psPresetInput" type="file" accept=".atn,.cube,.xmp,.acv,.json,application/json,text/plain" multiple style="display:none">
-    <input class="preset-filter" id="presetSearch" type="search" placeholder="Search presets…" aria-label="Search presets">
-    <div class="scroll-area" id="presetScroll"></div>
 
     <section class="logo-panel">
       <div style="font-weight:800;margin-bottom:8px">🏷️ LOGO WATERMARK · Batch Preset</div>
@@ -2365,7 +2508,7 @@
       row.append(a, b); info.append(row);
     }
     scroll.append(info); scroll.scrollTop = savedScroll;
-    markPreset(); updateControlsState();
+    markPreset(); updateControlsState(); renderExternalPresets();
     const it = currentItem();
     if (it) { const d = outputDims(it); $('metaRes').textContent = d.w + ' × ' + d.h + ' px'; $('metaRot').textContent = it.rotation + '°'; }
   }
@@ -2667,6 +2810,17 @@
 
   // Modals & Settings
   const closeModal = id => $(id).classList.remove('open');
+  const EXT_PRESET_STORAGE = 'mgjen_photo_studio_ext_presets_v1';
+  let extPresets = safeRead(EXT_PRESET_STORAGE, []);
+  if (!Array.isArray(extPresets)) extPresets = [];
+  extPresets = extPresets
+    .filter(p => p && typeof p.name === 'string')
+    .map(p => ({
+      name: p.name.slice(0, 40),
+      ext: String(p.ext || 'ps').toLowerCase().slice(0, 12),
+      settings: normalizeSettings(p.settings)
+    }));
+
   function parseCubeLut(text, fallbackName) {
     let title = fallbackName;
     const titleMatch = text.match(/TITLE\s+"([^"]+)"/i);
@@ -2675,62 +2829,139 @@
     const rgbEntries = [];
     for (const raw of lines) {
       const line = raw.replace(/#.*$/, '').trim();
-      if (!line || /^(TITLE|LUT_1D_SIZE|LUT_3D_SIZE|DOMAIN_MIN|DOMAIN_MAX)/i.test(line)) continue;
+      if (!line || /^(TITLE|LUT_1D_SIZE|LUT_3D_SIZE|DOMAIN_MIN|DOMAIN_MAX|LUT_3D_INPUT_RANGE)/i.test(line)) continue;
       const parts = line.split(/\s+/).map(Number);
       if (parts.length === 3 && parts.every(Number.isFinite)) rgbEntries.push(parts);
     }
     if (!rgbEntries.length) return null;
     let sumR = 0, sumG = 0, sumB = 0, lumSum = 0, satSum = 0, warmSum = 0;
-    for (const [r, g, b] of rgbEntries) {
+    let lowLum = 0, lowCount = 0, highLum = 0, highCount = 0;
+    const n = rgbEntries.length;
+    const step = n > 8000 ? Math.ceil(n / 8000) : 1;
+    let count = 0;
+    for (let i = 0; i < n; i += step) {
+      const [r, g, b] = rgbEntries[i];
       sumR += r; sumG += g; sumB += b;
       const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       lumSum += lum;
+      if (lum < 0.28) { lowLum += lum; lowCount++; }
+      else if (lum > 0.72) { highLum += lum; highCount++; }
       const max = Math.max(r, g, b), min = Math.min(r, g, b);
       satSum += max > 0 ? (max - min) / max : 0;
       warmSum += (r - b);
+      count++;
     }
-    const n = rgbEntries.length;
-    const avgLum = lumSum / n;
-    const avgSat = satSum / n;
-    const avgWarm = warmSum / n;
+    const avgR = sumR / count, avgG = sumG / count, avgB = sumB / count;
+    const avgLum = lumSum / count;
+    const avgSat = satSum / count;
+    const avgWarm = warmSum / count;
+    const shadowLift = lowCount ? (lowLum / lowCount - 0.14) * 120 : 0;
+    const highlightPull = highCount ? (highLum / highCount - 0.86) * 120 : 0;
     const settings = {
       ...defaults,
-      exposure: Math.round(clamp((avgLum - 0.5) * 80, -40, 40)),
-      contrast: Math.round(clamp((sumR / n + sumG / n + sumB / n) > 1.65 ? 16 : 8, -25, 35)),
-      vibrance: Math.round(clamp((avgSat - 0.25) * 90, -35, 45)),
-      temperature: Math.round(clamp(avgWarm * 140, -60, 60)),
-      colRed: Math.round(clamp(((sumR / n) - (sumG / n)) * 80, -40, 40)),
-      colBlue: Math.round(clamp(((sumB / n) - (sumG / n)) * 80, -40, 40))
+      exposure: Math.round(clamp((avgLum - 0.5) * 90, -45, 45)),
+      contrast: Math.round(clamp((highlightPull - shadowLift) * 0.45, -35, 45)),
+      highlights: Math.round(clamp(highlightPull, -50, 50)),
+      shadows: Math.round(clamp(shadowLift, -50, 50)),
+      vibrance: Math.round(clamp((avgSat - 0.35) * 85, -40, 50)),
+      temperature: Math.round(clamp(avgWarm * 145, -65, 65)),
+      colRed: Math.round(clamp((avgR - avgG) * 85, -45, 45)),
+      colBlue: Math.round(clamp((avgB - avgG) * 85, -45, 45))
     };
-    return { name: title.slice(0, 24) || fallbackName.slice(0, 24), settings: normalizeSettings(settings) };
+    return { name: title.slice(0, 40) || fallbackName.slice(0, 40), ext: 'cube', settings: normalizeSettings(settings) };
   }
 
   function parseXmpPreset(text, fallbackName) {
     const getNum = (attr) => {
-      const m = text.match(new RegExp('crs:' + attr + '[=:]"?(-?\\d+(?:\\.\\d+)?)"?', 'i'))
-      return m ? Number(m[1]) : 0;
+      const m = text.match(new RegExp('crs:' + attr + '\\s*=\\s*["\']([+-]?\\d+(?:\\.\\d+)?)["\']', 'i'))
+        || text.match(new RegExp('<crs:' + attr + '>([+-]?\\d+(?:\\.\\d+)?)<\\/crs:' + attr + '>', 'i'));
+      return m ? Number(m[1]) : null;
     };
-    const nameMatch = text.match(/crs:Name[=:]"([^"]+)"/i) || text.match(/<dc:title[^>]*>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/i);
-    const name = (nameMatch ? nameMatch[1] : fallbackName).trim().slice(0, 24);
-    const exp = getNum('Exposure2012') || getNum('Exposure');
+    const num = (attr, fb = 0) => { const v = getNum(attr); return Number.isFinite(v) ? v : fb; };
+    const nameMatch = text.match(/crs:Name\s*=\s*["']([^"']+)["']/i)
+      || text.match(/<crs:Name[^>]*>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/i)
+      || text.match(/<dc:title[^>]*>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/i);
+    const name = (nameMatch ? nameMatch[1] : fallbackName).trim().slice(0, 40);
+    const exp = getNum('Exposure2012') ?? getNum('Exposure') ?? 0;
+    const rawTemp = getNum('Temperature');
+    let tempVal = 0;
+    if (rawTemp !== null) {
+      tempVal = rawTemp > 1000 ? clamp((rawTemp - 5500) / 38, -100, 100) : clamp(rawTemp, -100, 100);
+    }
+    const rawVig = getNum('PostCropVignetteAmount') ?? getNum('VignetteAmount') ?? 0;
+    const rawGrain = getNum('GrainAmount') ?? 0;
+    const isGray = /crs:ConvertToGrayscale\s*=\s*["']True["']/i.test(text);
     const settings = {
       ...defaults,
-      exposure: Math.round(clamp(exp * 25, -100, 100)),
-      contrast: Math.round(clamp(getNum('Contrast2012') || getNum('Contrast'), -100, 100)),
-      highlights: Math.round(clamp(getNum('Highlights2012'), -100, 100)),
-      shadows: Math.round(clamp(getNum('Shadows2012'), -100, 100)),
-      whites: Math.round(clamp(getNum('Whites2012'), -100, 100)),
-      blacks: Math.round(clamp(getNum('Blacks2012'), -100, 100)),
-      saturation: Math.round(clamp(getNum('Saturation'), -100, 100)),
-      vibrance: Math.round(clamp(getNum('Vibrance'), -100, 100)),
-      temperature: Math.round(clamp(getNum('Temperature') / 60, -100, 100)),
-      tint: Math.round(clamp(getNum('Tint'), -100, 100)),
-      clarity: Math.round(clamp(getNum('Clarity2012') || getNum('Clarity'), -100, 100)),
-      dehaze: Math.round(clamp(getNum('Dehaze'), -100, 100)),
-      sharpness: Math.round(clamp(getNum('Sharpness'), 0, 100)),
-      vignette: Math.round(clamp(Math.abs(getNum('PostCropVignetteAmount')), 0, 100))
+      exposure: Math.round(clamp(exp * 28, -100, 100)),
+      contrast: Math.round(clamp(num('Contrast2012', num('Contrast')), -100, 100)),
+      highlights: Math.round(clamp(num('Highlights2012', num('HighlightRecovery')), -100, 100)),
+      shadows: Math.round(clamp(num('Shadows2012', num('FillLight')), -100, 100)),
+      whites: Math.round(clamp(num('Whites2012'), -100, 100)),
+      blacks: Math.round(clamp(num('Blacks2012', num('Shadows')), -100, 100)),
+      saturation: Math.round(clamp(num('Saturation'), -100, 100)),
+      vibrance: Math.round(clamp(num('Vibrance'), -100, 100)),
+      temperature: Math.round(tempVal),
+      tint: Math.round(clamp(num('Tint'), -100, 100)),
+      clarity: Math.round(clamp(num('Clarity2012', num('Clarity')), -100, 100)),
+      dehaze: Math.round(clamp(num('Dehaze'), -100, 100)),
+      sharpness: Math.round(clamp(num('Sharpness'), 0, 100)),
+      vignette: Math.round(clamp(Math.abs(rawVig), 0, 100)),
+      grain: Math.round(clamp(rawGrain, 0, 100)),
+      grayscale: isGray ? 100 : 0,
+      colRed: Math.round(clamp(num('SaturationAdjustmentRed'), -100, 100)),
+      colYellow: Math.round(clamp(num('SaturationAdjustmentYellow'), -100, 100)),
+      colGreen: Math.round(clamp(num('SaturationAdjustmentGreen'), -100, 100)),
+      colTeal: Math.round(clamp(num('SaturationAdjustmentAqua'), -100, 100)),
+      colBlue: Math.round(clamp(num('SaturationAdjustmentBlue'), -100, 100)),
+      colLavender: Math.round(clamp(num('SaturationAdjustmentPurple'), -100, 100)),
+      colPink: Math.round(clamp(num('SaturationAdjustmentMagenta'), -100, 100))
     };
-    return { name: name || fallbackName.slice(0, 24), settings: normalizeSettings(settings) };
+    return { name: name || fallbackName.slice(0, 40), ext: 'xmp', settings: normalizeSettings(settings) };
+  }
+
+  function parseLrTemplate(text, fallbackName) {
+    const getNum = (key) => {
+      const m = text.match(new RegExp('\\b' + key + '\\s*=\\s*([+-]?\\d+(?:\\.\\d+)?)', 'i'));
+      return m ? Number(m[1]) : null;
+    };
+    const num = (key, fb = 0) => { const v = getNum(key); return Number.isFinite(v) ? v : fb; };
+    const titleMatch = text.match(/title\s*=\s*"([^"]+)"/i);
+    const name = (titleMatch ? titleMatch[1] : fallbackName).trim().slice(0, 40);
+    const exp = getNum('Exposure2012') ?? getNum('Exposure') ?? 0;
+    const rawTemp = getNum('Temperature');
+    let tempVal = 0;
+    if (rawTemp !== null) {
+      tempVal = rawTemp > 1000 ? clamp((rawTemp - 5500) / 38, -100, 100) : clamp(rawTemp, -100, 100);
+    }
+    const isGray = /ConvertToGrayscale\s*=\s*true/i.test(text);
+    const settings = {
+      ...defaults,
+      exposure: Math.round(clamp(exp * 28, -100, 100)),
+      contrast: Math.round(clamp(num('Contrast2012', num('Contrast')), -100, 100)),
+      highlights: Math.round(clamp(num('Highlights2012'), -100, 100)),
+      shadows: Math.round(clamp(num('Shadows2012'), -100, 100)),
+      whites: Math.round(clamp(num('Whites2012'), -100, 100)),
+      blacks: Math.round(clamp(num('Blacks2012'), -100, 100)),
+      saturation: Math.round(clamp(num('Saturation'), -100, 100)),
+      vibrance: Math.round(clamp(num('Vibrance'), -100, 100)),
+      temperature: Math.round(tempVal),
+      tint: Math.round(clamp(num('Tint'), -100, 100)),
+      clarity: Math.round(clamp(num('Clarity2012', num('Clarity')), -100, 100)),
+      dehaze: Math.round(clamp(num('Dehaze'), -100, 100)),
+      sharpness: Math.round(clamp(num('Sharpness'), 0, 100)),
+      vignette: Math.round(clamp(Math.abs(num('PostCropVignetteAmount')), 0, 100)),
+      grain: Math.round(clamp(num('GrainAmount'), 0, 100)),
+      grayscale: isGray ? 100 : 0,
+      colRed: Math.round(clamp(num('SaturationAdjustmentRed'), -100, 100)),
+      colYellow: Math.round(clamp(num('SaturationAdjustmentYellow'), -100, 100)),
+      colGreen: Math.round(clamp(num('SaturationAdjustmentGreen'), -100, 100)),
+      colTeal: Math.round(clamp(num('SaturationAdjustmentAqua'), -100, 100)),
+      colBlue: Math.round(clamp(num('SaturationAdjustmentBlue'), -100, 100)),
+      colLavender: Math.round(clamp(num('SaturationAdjustmentPurple'), -100, 100)),
+      colPink: Math.round(clamp(num('SaturationAdjustmentMagenta'), -100, 100))
+    };
+    return { name: name || fallbackName.slice(0, 40), ext: 'lrtemplate', settings: normalizeSettings(settings) };
   }
 
   function extractAsciiStrings(bytes) {
@@ -2748,9 +2979,9 @@
     return out;
   }
 
-  function parseBinaryPsPreset(bytes, fallbackName) {
+  function parseBinaryPsPreset(bytes, fallbackName, ext) {
     const strings = extractAsciiStrings(bytes);
-    const candidate = strings.find(s => /[A-Za-z0-9 _-]{3,24}/.test(s) && !/8BIM|Action|Set|preset|Adobe/i.test(s)) || fallbackName;
+    const candidate = strings.find(s => /[A-Za-z0-9 _-]{3,32}/.test(s) && !/8BIM|Action|Set|preset|Adobe/i.test(s)) || fallbackName;
     let sum = 0, count = 0;
     for (let i = 0; i < bytes.length; i += 17) { sum += bytes[i]; count++; }
     const avg = count ? (sum / count) / 255 : 0.5;
@@ -2760,7 +2991,67 @@
       vibrance: Math.round(clamp((avg - 0.35) * 50, -15, 25)),
       sharpness: 18
     };
-    return { name: String(candidate).trim().slice(0, 24) || fallbackName.slice(0, 24), settings: normalizeSettings(settings) };
+    return { name: String(candidate).trim().slice(0, 40) || fallbackName.slice(0, 40), ext: ext || 'atn', settings: normalizeSettings(settings) };
+  }
+
+  function renderExternalPresets() {
+    const countEl = $('extPresetCount');
+    if (countEl) countEl.textContent = String(extPresets.length);
+    const listEl = $('extPresetList');
+    if (!listEl) return;
+    const q = ($('extPresetSearch')?.value || '').toLowerCase().trim();
+    const active = currentItem()?.presetName || '';
+    const hasPhoto = !!currentItem() && !job;
+    listEl.replaceChildren();
+    const filtered = extPresets
+      .map((p, i) => ({ ...p, index: i }))
+      .filter(p => !q || p.name.toLowerCase().includes(q) || p.ext.toLowerCase().includes(q));
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'ext-empty';
+      empty.textContent = extPresets.length
+        ? tr('No matching external presets', 'ရှာဖွေထားသော ပြင်ပ Preset မတွေ့ပါ')
+        : tr('No external presets yet. Click "＋ ဖိုင်များထည့်မည်" to import multiple .xmp, .lrtemplate, .cube, .atn, .acv, or .json files.', 'ပြင်ပ Preset မရှိသေးပါ။ အပေါ်က "＋ ဖိုင်များထည့်မည်" ကိုနှိပ်ပြီး Photoshop / LR preset ဖိုင် (.xmp, .lrtemplate, .cube, .atn, .acv, .json) အများကြီး တစ်ပြိုင်နက် ထည့်သွင်းနိုင်ပါသည်။');
+      listEl.append(empty);
+      return;
+    }
+    filtered.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'ext-item-row';
+      const btn = document.createElement('button');
+      btn.className = 'preset-card' + (active === p.name ? ' active' : '');
+      btn.dataset.name = p.name;
+      btn.title = p.name + ' (.' + p.ext + ')';
+      btn.disabled = !hasPhoto;
+      const lbl = document.createElement('span');
+      lbl.textContent = p.name;
+      const tag = document.createElement('span');
+      tag.className = 'ext-tag ' + p.ext;
+      tag.textContent = p.ext.toUpperCase();
+      btn.append(lbl, tag);
+      btn.onclick = () => togglePreset(p.name, p.settings);
+      const del = document.createElement('button');
+      del.className = 'btn danger';
+      del.style.cssText = 'height:auto;padding:0 8px;flex:none;';
+      del.textContent = '×';
+      del.title = tr('Remove preset', 'ဖယ်ရှားမည်');
+      del.onclick = () => {
+        extPresets.splice(p.index, 1);
+        safeWrite(EXT_PRESET_STORAGE, extPresets);
+        renderExternalPresets();
+        toast(t('toastPresetDel'));
+      };
+      row.append(btn, del);
+      listEl.append(row);
+    });
+  }
+
+  function toggleExtPresetBox(force) {
+    const box = $('extPresetBox');
+    if (!box) return;
+    const open = typeof force === 'boolean' ? force : !box.classList.contains('open');
+    box.classList.toggle('open', open);
+    if (open) renderExternalPresets();
   }
 
   async function importPhotoshopPresets(fileList) {
@@ -2768,7 +3059,7 @@
     if (!files.length) return;
     let imported = 0;
     for (const file of files) {
-      const base = file.name.replace(/\.[^.]+$/, '') || 'PS Preset';
+      const base = file.name.replace(/\.[^.]+$/, '') || 'External Preset';
       const ext = (file.name.split('.').pop() || '').toLowerCase();
       let parsed = null;
       try {
@@ -2776,45 +3067,59 @@
           parsed = parseCubeLut(await file.text(), base);
         } else if (ext === 'xmp') {
           parsed = parseXmpPreset(await file.text(), base);
+        } else if (ext === 'lrtemplate') {
+          parsed = parseLrTemplate(await file.text(), base);
         } else if (ext === 'json') {
           const data = JSON.parse(await file.text());
           const list = Array.isArray(data) ? data : (Array.isArray(data?.presets) ? data.presets : [data]);
           for (const entry of list) {
             if (entry && typeof entry === 'object') {
-              const pName = String(entry.name || base).slice(0, 24);
+              const pName = String(entry.name || base).slice(0, 40);
               const pSet = normalizeSettings(entry.settings || entry);
-              const idx = customPresets.findIndex(p => p.name.toLowerCase() === pName.toLowerCase());
-              if (idx >= 0) customPresets[idx] = { name: pName, settings: pSet };
-              else customPresets.unshift({ name: pName, settings: pSet });
+              const idx = extPresets.findIndex(p => p.name.toLowerCase() === pName.toLowerCase());
+              if (idx >= 0) extPresets[idx] = { name: pName, ext: 'json', settings: pSet };
+              else extPresets.unshift({ name: pName, ext: 'json', settings: pSet });
               imported++;
             }
           }
           continue;
         } else {
           const bytes = new Uint8Array(await file.arrayBuffer());
-          parsed = parseBinaryPsPreset(bytes, base);
+          parsed = parseBinaryPsPreset(bytes, base, ext);
         }
       } catch (err) {
-        console.warn('PS preset parse failed:', file.name, err);
+        console.warn('External preset parse failed:', file.name, err);
       }
       if (parsed) {
-        const idx = customPresets.findIndex(p => p.name.toLowerCase() === parsed.name.toLowerCase());
-        if (idx >= 0) customPresets[idx] = parsed;
-        else customPresets.unshift(parsed);
+        const idx = extPresets.findIndex(p => p.name.toLowerCase() === parsed.name.toLowerCase());
+        if (idx >= 0) extPresets[idx] = parsed;
+        else extPresets.unshift(parsed);
         imported++;
       }
     }
     if (imported > 0) {
-      safeWrite(PRESET_STORAGE, customPresets);
-      renderPresets();
-      toast(tr(`Imported ${imported} Photoshop preset(s) ✓`, `Photoshop Preset ${imported} ခု ထည့်ပြီးပါပြီ ✓`));
+      safeWrite(EXT_PRESET_STORAGE, extPresets);
+      renderExternalPresets();
+      toggleExtPresetBox(true);
+      toast(tr(`Imported ${imported} external preset(s) ✓`, `ပြင်ပ Preset ${imported} ခု ထည့်သွင်းပြီးပါပြီ ✓`));
     } else {
-      toast(tr('Could not parse preset file', 'Preset ဖိုင်ကို ဖတ်မရပါ'), 'warn');
+      toast(tr('Could not parse preset file(s)', 'Preset ဖိုင်ကို ဖတ်မရပါ'), 'warn');
     }
   }
 
-  if ($('importPsPresetBtn')) {
-    $('importPsPresetBtn').onclick = () => $('psPresetInput').click();
+  if ($('extPresetToggleBtn')) $('extPresetToggleBtn').onclick = () => toggleExtPresetBox();
+  if ($('extPresetCloseBtn')) $('extPresetCloseBtn').onclick = () => toggleExtPresetBox(false);
+  if ($('extPresetSearch')) $('extPresetSearch').oninput = renderExternalPresets;
+  if ($('importPsPresetBtn')) $('importPsPresetBtn').onclick = () => $('psPresetInput').click();
+  if ($('clearExtPresetsBtn')) {
+    $('clearExtPresetsBtn').onclick = () => {
+      if (!extPresets.length) return;
+      if (!confirm(tr('Delete ALL external presets?', 'ပြင်ပ Preset အားလုံးကို ဖျက်မလား?'))) return;
+      extPresets = [];
+      safeWrite(EXT_PRESET_STORAGE, extPresets);
+      renderExternalPresets();
+      toast(tr('All external presets cleared', 'ပြင်ပ Preset အားလုံး ဖျက်ပြီးပါပြီ'));
+    };
   }
   if ($('psPresetInput')) {
     $('psPresetInput').onchange = async e => {
@@ -2966,7 +3271,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && items.length) saveSessionNow(); });
 
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (horizonMode) { setHorizonMode(false); return; } for (const id of ['presetModal', 'settingsModal', 'exitModal']) closeModal(id); if (cropMode) setCropMode(false); stopCmp(); return; }
+    if (e.key === 'Escape') { if ($('extPresetBox')?.classList.contains('open')) { toggleExtPresetBox(false); return; } if (horizonMode) { setHorizonMode(false); return; } for (const id of ['presetModal', 'settingsModal', 'exitModal']) closeModal(id); if (cropMode) setCropMode(false); stopCmp(); return; }
     if (e.target.matches?.('input,textarea,select') || document.querySelector('.modal.open')) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); history(e.shiftKey); return; }

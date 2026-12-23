@@ -3348,6 +3348,167 @@
   syncConfig(); buildSliders(); applyLanguage(); syncAngleControls(); printInfo();
   renderFilmstrip(); updateControlsState(); syncLogoControls(); restoreSession();
 })();
+</script><script>
+(() => {
+  const DB_URL = 'https://mgjen-8b4f5-default-rtdb.firebaseio.com';
+  const SESSION_KEY = 'mgjen_active_drive_key_v1';
+  const PROFILE_KEY = 'mgjen_active_drive_profile_v1';
+  const DAY_MS = 86400000;
+  const TERM_DAYS = 30;
+
+  const storage = (() => {
+    try {
+      localStorage.setItem('__mgjen_test__', '1');
+      localStorage.removeItem('__mgjen_test__');
+      return localStorage;
+    } catch {
+      return sessionStorage;
+    }
+  })();
+
+  const safeKey = k => encodeURIComponent(String(k).replace(/[.#$[\]/]/g, '_'));
+
+  async function fetchRecord(key) {
+    if (!key) return null;
+    const res = await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
+  async function upsertLogin(driveType, driveId) {
+    const cleanId = driveId.trim().toLowerCase();
+    const key = `${driveType}__${cleanId}`;
+    const existing = await fetchRecord(key);
+    const nowMs = Date.now();
+    const record = existing ? {
+      ...existing,
+      driveType,
+      driveId: cleanId,
+      lastLoginAt: nowMs
+    } : {
+      driveType,
+      driveId: cleanId,
+      firstLoginAt: nowMs,
+      startDateMs: nowMs,
+      expiresAtMs: nowMs + TERM_DAYS * DAY_MS,
+      lastLoginAt: nowMs,
+      locked: false
+    };
+    const res = await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(record)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    storage.setItem(SESSION_KEY, key);
+    storage.setItem(PROFILE_KEY, JSON.stringify({ driveType, driveId: cleanId }));
+    return { key, record };
+  }
+
+  function showGate(record, onUnlocked) {
+    let gate = document.getElementById('mgjenDriveGate');
+    const now = Date.now();
+    const expired = record ? (now > (record.expiresAtMs || 0)) : false;
+    const locked = record ? !!record.locked : false;
+    const allowed = !!record && !locked && !expired;
+
+    if (allowed) {
+      if (gate) gate.remove();
+      onUnlocked?.(record);
+      return;
+    }
+
+    if (!gate) {
+      gate = document.createElement('div');
+      gate.id = 'mgjenDriveGate';
+      gate.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0d11;color:#eef2f7;display:flex;align-items:center;justify-content:center;padding:20px;font:14px/1.5 system-ui,sans-serif';
+      document.body.append(gate);
+    }
+
+    const savedProfile = (() => {
+      try { return JSON.parse(storage.getItem(PROFILE_KEY) || '{}'); } catch { return {}; }
+    })();
+
+    const expStr = record?.expiresAtMs ? new Date(record.expiresAtMs).toISOString().slice(0, 10) : '-';
+    const reason = !record
+      ? 'ပထမဆုံးအကြိမ်သာ Drive ID ထည့်ရန် လိုအပ်ပါသည်။ ရက် ၃၀ အတွင်း ပြန်ဝင်စရာ မလိုပါ။'
+      : locked
+        ? 'Admin မှ ဤ Drive ကို ပိတ်ထားပါသည်။ ပြန်ဖွင့်ပေးပြီးမှ ဆက်သုံးနိုင်ပါမည်။'
+        : `၁ လ သက်တမ်း ကုန်ဆုံးပါပြီ (${expStr})။ Admin မှ သက်တမ်းတိုးပေးပြီးမှ ဆက်သုံးပါ။`;
+
+    gate.innerHTML = `
+      <div style="width:100%;max-width:430px;background:#12151c;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:22px;display:grid;gap:10px">
+        <h2 style="margin:0;font-size:17px">🔐 MGJEN Drive Login</h2>
+        <div style="color:#fca5a5;font-size:12px">${reason}</div>
+        <label style="font-size:12px;color:#9aa6b8">Drive အမျိုးအစား
+          <select id="gateDriveType" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;background:#191d27;color:#fff;border:1px solid rgba(255,255,255,.15)">
+            <option value="Google Drive (Personal)">Google Drive (Personal)</option>
+            <option value="Google Workspace / Shared Drive">Google Workspace / Shared Drive</option>
+            <option value="Team Drive">Team Drive</option>
+          </select>
+        </label>
+        <label style="font-size:12px;color:#9aa6b8">Drive ID / Email
+          <input id="gateDriveId" placeholder="user@gmail.com" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;background:#191d27;color:#fff;border:1px solid rgba(255,255,255,.15)">
+        </label>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button id="gateLoginBtn" style="flex:1;padding:10px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer">Login & Record 30 Days</button>
+          <button id="gateRecheckBtn" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#191d27;color:#fff;cursor:pointer">↻ Check</button>
+        </div>
+      </div>
+    `;
+
+    const typeSel = gate.querySelector('#gateDriveType');
+    const idInp = gate.querySelector('#gateDriveId');
+    if (record?.driveType) typeSel.value = record.driveType;
+    else if (savedProfile.driveType) typeSel.value = savedProfile.driveType;
+    if (record?.driveId) idInp.value = record.driveId;
+    else if (savedProfile.driveId) idInp.value = savedProfile.driveId;
+
+    gate.querySelector('#gateLoginBtn').onclick = async () => {
+      const driveType = typeSel.value;
+      const driveId = idInp.value.trim();
+      if (!driveId) return alert('Drive ID / Email ထည့်ပါ');
+      try {
+        const { record: rec } = await upsertLogin(driveType, driveId);
+        showGate(rec, onUnlocked);
+      } catch (e) {
+        alert('Firebase ချိတ်မရပါ: ' + e.message);
+      }
+    };
+
+    gate.querySelector('#gateRecheckBtn').onclick = async () => {
+      const key = storage.getItem(SESSION_KEY) || (idInp.value.trim() ? `${typeSel.value}__${idInp.value.trim().toLowerCase()}` : '');
+      const rec = await fetchRecord(key).catch(() => null);
+      showGate(rec, onUnlocked);
+    };
+  }
+
+  async function verify() {
+    const key = storage.getItem(SESSION_KEY);
+    if (!key) {
+      showGate(null);
+      return;
+    }
+    const rec = await fetchRecord(key).catch(() => null);
+    showGate(rec, (r) => {
+      const daysLeft = Math.max(0, Math.ceil((r.expiresAtMs - Date.now()) / DAY_MS));
+      const meta = document.getElementById('imgMeta');
+      let badge = document.getElementById('driveSubBadge');
+      if (!badge && meta) {
+        badge = document.createElement('span');
+        badge.id = 'driveSubBadge';
+        badge.style.cssText = 'color:#6ee7b7;font-weight:700';
+        meta.append(badge);
+      }
+      if (badge) badge.textContent = `${r.driveType} (${daysLeft}d left)`;
+    });
+  }
+
+  verify();
+  setInterval(verify, 10000);
+})();
 </script>
+</body>
+</html>
 </body>
 </html>

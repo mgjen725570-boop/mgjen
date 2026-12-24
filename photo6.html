@@ -3402,51 +3402,121 @@
 (() => {
   const DB_URL = 'https://mgjen-8b4f5-default-rtdb.firebaseio.com';
   const SESSION_KEY = 'mgjen_active_drive_key_v1';
-  const LEGACY_SESSION_KEY = 'current';
+  const SESSION_CACHE_KEY = 'mgjen_active_drive_cache_v1';
   const DEVICE_KEY = 'mgjen_photo_device_id_v1';
   const DAY_MS = 86400000;
   const PRESETS_NODE = 'mgjen_pro_presets';
-  const safeKey = k => encodeURIComponent(String(k).replace(/[.#$[\]/]/g, '_'));
+  const dbKey = k => String(k || '').trim().replace(/[.#$\[\]/]/g, '_');
+  const safeKey = k => encodeURIComponent(dbKey(k));
+
   const getDeviceId = () => {
-    let id = localStorage.getItem(DEVICE_KEY);
-    if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2); localStorage.setItem(DEVICE_KEY, id); }
+    let id = null;
+    try { id = localStorage.getItem(DEVICE_KEY); } catch (_) {}
+    if (!id) {
+      id = crypto.randomUUID ? crypto.randomUUID() : 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+      try { localStorage.setItem(DEVICE_KEY, id); } catch (_) {}
+    }
     return id;
   };
+
+  const readSessionKey = () => {
+    try { return localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || ''; }
+    catch (_) { return ''; }
+  };
+
+  const writeSessionKey = key => {
+    const clean = dbKey(key);
+    try { localStorage.setItem(SESSION_KEY, clean); } catch (_) {}
+    try { sessionStorage.setItem(SESSION_KEY, clean); } catch (_) {}
+  };
+
+  const clearSessionKey = () => {
+    try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+    try { localStorage.removeItem(SESSION_CACHE_KEY); } catch (_) {}
+  };
+
+  const saveCachedRecord = (key, record) => {
+    try { localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ key: dbKey(key), record, savedAt: Date.now() })); } catch (_) {}
+  };
+
+  const readCachedRecord = key => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SESSION_CACHE_KEY) || 'null');
+      if (raw && raw.key === dbKey(key) && raw.record) return raw.record;
+    } catch (_) {}
+    return null;
+  };
+
   async function fetchRecord(key) {
     if (!key) return null;
     const res = await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Firebase read failed: ' + res.status);
     return res.json();
   }
-  async function saveRecord(key, record) {
-    const res = await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record) });
+
+  async function patchRecord(key, patch) {
+    const res = await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch)
+    });
     if (!res.ok) throw new Error('Firebase update failed: ' + res.status);
   }
+
   async function loginRegistered(driveType, driveId) {
     const cleanId = driveId.trim().toLowerCase();
-    const key = `${driveType}__${cleanId}`;
+    const key = dbKey(`${driveType}__${cleanId}`);
     const existing = await fetchRecord(key);
     if (!existing || !existing.preRegistered) return { ok: false, reason: 'ဤ User Code ကို Admin မှ Pre-register မလုပ်ထားပါ။' };
     const nowMs = Date.now(), deviceId = getDeviceId();
-    const allRes = await fetch(`${DB_URL}/mgjen_drives.json`, { cache: 'no-store' });
-    if (!allRes.ok) throw new Error('Registered drive list could not be checked');
-    const allRecords = await allRes.json() || {};
-    const priorBinding = Object.entries(allRecords).find(([otherKey, row]) => otherKey !== key && String(row?.driveId || '').trim().toLowerCase() === cleanId && row?.firstLoginDriveKey);
-    if (priorBinding) return { ok: false, reason: 'ဤ User Code ကို အခြား Drive အမျိုးအစား / Drive တစ်ခုတွင် ပထမဆုံးချိတ်ဆက်ပြီးဖြစ်သောကြောင့် ထပ်မံအသုံးပြုခွင့်မပြုပါ။' };
     if (existing.locked) return { ok: false, reason: 'Admin မှ ဤ User Code ကို ပိတ်ထားပါသည်။' };
     if (!existing.expiresAtMs || nowMs >= existing.expiresAtMs) return { ok: false, reason: 'User Code သက်တမ်းကုန်ဆုံးနေပါသည်။ Admin ထံ သက်တမ်းတိုးရန် ဆက်သွယ်ပါ။' };
     if (existing.firstLoginDeviceId && existing.firstLoginDeviceId !== deviceId) return { ok: false, reason: 'ဤ User Code ကို အခြား Device တစ်ခုတွင် ပထမဆုံးချိတ်ဆက်ပြီးဖြစ်သောကြောင့် ဤ Device ဖြင့် ဝင်ခွင့်မပြုပါ။' };
-    const updated = { ...existing, firstLoginDeviceId: existing.firstLoginDeviceId || deviceId, firstLoginAt: existing.firstLoginAt || nowMs, lastLoginAt: nowMs };
-    await saveRecord(key, updated);
-    localStorage.setItem(SESSION_KEY, key);
-    sessionStorage.setItem(SESSION_KEY, key);
+
+    const patch = {
+      firstLoginDeviceId: existing.firstLoginDeviceId || deviceId,
+      firstLoginDriveKey: existing.firstLoginDriveKey || key,
+      firstLoginAt: existing.firstLoginAt || nowMs,
+      lastLoginAt: nowMs
+    };
+    await patchRecord(key, patch);
+    const updated = { ...existing, ...patch };
+    writeSessionKey(key);
+    saveCachedRecord(key, updated);
     return { ok: true, key, record: updated };
   }
-  function showGate(record, onUnlocked, reasonOverride = '') {
+
+  function applyUnlockedState(key, r, onUnlocked) {
+    const daysLeft = Math.max(0, Math.ceil((r.expiresAtMs - Date.now()) / DAY_MS));
+    const meta = document.getElementById('imgMeta');
+    let badge = document.getElementById('driveSubBadge');
+    if (!badge && meta) {
+      badge = document.createElement('span');
+      badge.id = 'driveSubBadge';
+      badge.style.cssText = 'color:#6ee7b7;font-weight:700';
+      meta.append(badge);
+    }
+    if (badge) badge.textContent = `CODE သက်တမ်း ${daysLeft} ရက်ကျန် · ${new Date(r.expiresAtMs).toLocaleDateString()}`;
+    if (key) writeSessionKey(key);
+    saveCachedRecord(key, r);
+    document.documentElement.dataset.proPresetsEnabled = r.proPresetsEnabled === false ? 'false' : 'true';
+    loadProPresets(r.proPresetsEnabled !== false);
+    onUnlocked?.(r);
+  }
+
+  function showGate(record, onUnlocked, reasonOverride = '', currentKey = '') {
     let gate = document.getElementById('mgjenDriveGate');
-    if (!gate) { gate = document.createElement('div'); gate.id = 'mgjenDriveGate'; gate.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0d11;color:#eef2f7;display:flex;align-items:center;justify-content:center;padding:20px;font:14px/1.5 system-ui,sans-serif'; document.body.append(gate); }
     const now = Date.now(), expired = record ? (now >= (record.expiresAtMs || 0)) : false, locked = record ? !!record.locked : false;
-    if (record && !locked && !expired) { gate.remove(); onUnlocked?.(record); return; }
+    if (record && !locked && !expired) {
+      gate?.remove();
+      applyUnlockedState(currentKey, record, onUnlocked);
+      return;
+    }
+    if (!gate) {
+      gate = document.createElement('div');
+      gate.id = 'mgjenDriveGate';
+      gate.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0d11;color:#eef2f7;display:flex;align-items:center;justify-content:center;padding:20px;font:14px/1.5 system-ui,sans-serif';
+      document.body.append(gate);
+    }
     const reason = reasonOverride || (!record ? 'Admin မှ သတ်မှတ်ပေးထားသော User Code ဖြင့် Login ဝင်ပါ။' : locked ? 'Admin မှ ဤ User Code ကို ပိတ်ထားပါသည်။' : 'User Code သက်တမ်းကုန်ဆုံးပါပြီ။ Admin ထံ သက်တမ်းတိုးရန် ဆက်သွယ်ပါ။');
     gate.innerHTML = `
       <div style="width:100%;max-width:430px;background:#12151c;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:22px;display:grid;gap:10px">
@@ -3462,40 +3532,82 @@
         <label style="font-size:12px;color:#9aa6b8">User Code / ID
           <input id="gateDriveId" placeholder="Admin မှ Register လုပ်ထားသော Code" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;background:#191d27;color:#fff;border:1px solid rgba(255,255,255,.15)">
         </label>
-        <div style="display:flex;gap:8px;margin-top:6px"><button id="gateLoginBtn" style="flex:1;padding:10px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer">Login / Activate Device</button><button id="gateRecheckBtn" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#191d27;color:#fff;cursor:pointer">↻ Check</button></div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button id="gateLoginBtn" style="flex:1;padding:10px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer">Login / Activate Device</button>
+          <button id="gateRecheckBtn" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#191d27;color:#fff;cursor:pointer">↻ Check</button>
+        </div>
       </div>`;
     gate.querySelector('#gateLoginBtn').onclick = async () => {
       const driveType = gate.querySelector('#gateDriveType').value, driveId = gate.querySelector('#gateDriveId').value.trim();
       if (!driveId) return alert('User Code ထည့်ပါ။');
-      try { const res = await loginRegistered(driveType, driveId); if (!res.ok) { gate.querySelector('#gateReason').textContent = res.reason; return; } showGate(res.record, onUnlocked); }
-      catch(e) { alert('Firebase ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + e.message); }
+      try {
+        const res = await loginRegistered(driveType, driveId);
+        if (!res.ok) { gate.querySelector('#gateReason').textContent = res.reason; return; }
+        showGate(res.record, onUnlocked, '', res.key);
+      } catch (e) { alert('Firebase ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + e.message); }
     };
-    gate.querySelector('#gateRecheckBtn').onclick = async () => { const key = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY); try { const rec = await fetchRecord(key); showGate(rec, onUnlocked); } catch(e) { alert(e.message); } };
+    gate.querySelector('#gateRecheckBtn').onclick = async () => {
+      const key = readSessionKey();
+      try { const rec = await fetchRecord(key); showGate(rec, onUnlocked, '', key); }
+      catch (e) { alert(e.message); }
+    };
   }
+
   let verifyBusy = false;
   async function verify() {
-    if (verifyBusy) return; verifyBusy = true;
+    if (verifyBusy) return;
+    verifyBusy = true;
     try {
-      let key = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-      if (!key) { const legacy = sessionStorage.getItem(LEGACY_SESSION_KEY); if (legacy) key = legacy; }
-      const rec = key ? await fetchRecord(key) : null;
-      if (rec && rec.firstLoginDriveKey && rec.firstLoginDriveKey !== key) { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); showGate(null, null, 'ဤ User Code သည် သတ်မှတ်ထားသော မူရင်း Drive နှင့်သာ အသုံးပြုနိုင်ပါသည်။'); return; }
-      if (rec && rec.firstLoginDeviceId && rec.firstLoginDeviceId !== getDeviceId()) { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); showGate(null, null, 'ဤ User Code သည် အခြား Device နှင့် ချိတ်ဆက်ထားပြီးဖြစ်သည်။'); return; }
-      if (rec && !rec.firstLoginDeviceId && !rec.locked && Date.now() < (rec.expiresAtMs || 0)) {
-        rec.firstLoginDeviceId = getDeviceId(); rec.firstLoginDriveKey = key; rec.firstLoginAt = rec.firstLoginAt || Date.now(); await saveRecord(key, rec);
+      const key = dbKey(readSessionKey());
+      if (!key) { showGate(null, null, '', ''); return; }
+
+      let rec = null;
+      try {
+        rec = await fetchRecord(key);
+      } catch (netErr) {
+        const cached = readCachedRecord(key);
+        if (cached && !cached.locked && Date.now() < (cached.expiresAtMs || 0)) {
+          applyUnlockedState(key, cached, null);
+          return;
+        }
+        throw netErr;
       }
-      showGate(rec, r => {
-        const daysLeft = Math.max(0, Math.ceil((r.expiresAtMs - Date.now()) / DAY_MS));
-        const meta = document.getElementById('imgMeta'); let badge = document.getElementById('driveSubBadge');
-        if (!badge && meta) { badge = document.createElement('span'); badge.id = 'driveSubBadge'; badge.style.cssText = 'color:#6ee7b7;font-weight:700'; meta.append(badge); }
-        if (badge) badge.textContent = `CODE သက်တမ်း ${daysLeft} ရက်ကျန် · ${new Date(r.expiresAtMs).toLocaleDateString()}`;
-        if (key) { localStorage.setItem(SESSION_KEY, key); sessionStorage.setItem(SESSION_KEY, key); }
-        document.documentElement.dataset.proPresetsEnabled = r.proPresetsEnabled === false ? 'false' : 'true';
-        loadProPresets(r.proPresetsEnabled !== false);
-      });
-    } catch(e) { console.warn('Subscription verification:', e); }
-    finally { verifyBusy = false; }
+
+      if (!rec) {
+        const cached = readCachedRecord(key);
+        if (cached && !cached.locked && Date.now() < (cached.expiresAtMs || 0)) {
+          applyUnlockedState(key, cached, null);
+          return;
+        }
+        clearSessionKey();
+        showGate(null, null, 'User Code မှတ်တမ်း မတွေ့ပါ။ ပြန်လည် Login ဝင်ပါ။', '');
+        return;
+      }
+
+      if (rec.firstLoginDriveKey && dbKey(rec.firstLoginDriveKey) !== key) {
+        clearSessionKey();
+        showGate(null, null, 'ဤ User Code သည် သတ်မှတ်ထားသော မူရင်း Drive နှင့်သာ အသုံးပြုနိုင်ပါသည်။', '');
+        return;
+      }
+      if (rec.firstLoginDeviceId && rec.firstLoginDeviceId !== getDeviceId()) {
+        clearSessionKey();
+        showGate(null, null, 'ဤ User Code သည် အခြား Device နှင့် ချိတ်ဆက်ထားပြီးဖြစ်သည်။', '');
+        return;
+      }
+      if (!rec.firstLoginDeviceId && !rec.locked && Date.now() < (rec.expiresAtMs || 0)) {
+        const patch = { firstLoginDeviceId: getDeviceId(), firstLoginDriveKey: key, firstLoginAt: rec.firstLoginAt || Date.now() };
+        await patchRecord(key, patch).catch(() => {});
+        rec = { ...rec, ...patch };
+      }
+
+      showGate(rec, null, '', key);
+    } catch (e) {
+      console.warn('Subscription verification:', e);
+    } finally {
+      verifyBusy = false;
+    }
   }
+
   let proPresets = [];
   async function loadProPresets(enabled) {
     const btn = document.getElementById('proPresetToggleBtn'), box = document.getElementById('proPresetBox');
@@ -3519,6 +3631,7 @@
       if (st) st.textContent = 'PRO-Presets ရယူမရပါ: ' + e.message;
     }
   }
+
   function renderProPresets() {
     const list = document.getElementById('proPresetList'); if (!list) return;
     list.replaceChildren();
@@ -3544,14 +3657,17 @@
       list.append(b);
     });
   }
+
   document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('proPresetToggleBtn'), box = document.getElementById('proPresetBox');
     if (btn && box) btn.onclick = () => { if (!btn.disabled) { box.classList.toggle('open'); renderProPresets(); } };
     document.getElementById('proPresetCloseBtn')?.addEventListener('click', () => box?.classList.remove('open'));
     document.getElementById('proPresetSearch')?.addEventListener('input', renderProPresets);
   });
+
   window.mgjenRefreshProPresets = loadProPresets;
-  verify(); setInterval(verify, 15000);
+  verify();
+  setInterval(() => { if (document.visibilityState === 'visible') verify(); }, 60000);
 })();
 </script>
 </body>

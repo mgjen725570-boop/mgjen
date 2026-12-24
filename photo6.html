@@ -914,6 +914,35 @@
       0 0 18px rgba(236, 72, 153, 0.7);
   }
 
+
+  #proPresetBox {
+    position: fixed !important;
+    top: 68px;
+    left: 16px;
+    width: min(360px, calc(100vw - 32px));
+    max-height: min(74dvh, 620px) !important;
+    margin: 0 !important;
+    z-index: 90 !important;
+    display: none;
+    flex-direction: column;
+    background: #141822;
+    border: 1px solid rgba(168, 85, 247, 0.65);
+    border-radius: 14px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+    overflow: hidden;
+  }
+  #proPresetBox.open { display: flex !important; }
+  #proPresetBox .ext-box-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 8px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
 </style>
 </head>
 <body>
@@ -954,7 +983,8 @@
       <span data-i18n="presetsLib">Presets (ထပ်နှိပ်ရင်ဖြုတ်နိုင်)</span>
       <button class="btn" style="height:24px;padding:0 8px;font-size:11px;" id="savePresetBtn" disabled>+ Save</button>
     </div>
-    <div class="ext-preset-bar">
+    <div class="ext-preset-bar" style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn primary" id="proPresetToggleBtn" type="button" style="flex:1;justify-content:center">✨ PRO-Presets</button>
       <button class="btn ext-btn" id="extPresetToggleBtn" type="button" title="Open External Presets Box (Photoshop / Lightroom)">
         <span>📁 ပြင်ပ Presets ဖိုင်</span>
         <span class="ext-count-badge" id="extPresetCount">0</span>
@@ -976,6 +1006,12 @@
         <input class="ext-box-search" id="extPresetSearch" type="search" placeholder="ပြင်ပ Preset ရှာရန်…" aria-label="Search external presets">
         <div class="ext-box-list" id="extPresetList"></div>
       </div>
+    </div>
+    <div class="ext-preset-box" id="proPresetBox" role="region" aria-label="PRO Presets">
+      <div class="ext-box-head"><span>✨ PRO-Presets</span><button class="btn" id="proPresetCloseBtn" style="height:24px;padding:0 7px">✕</button></div>
+      <input class="ext-box-search" id="proPresetSearch" type="search" placeholder="Search PRO-Presets…">
+      <div class="ext-box-list" id="proPresetList"></div>
+      <div class="note-box" id="proPresetStatus">Admin မှ ထည့်သွင်းထားသော PRO-Presets များ</div>
     </div>
 
     <section class="logo-panel">
@@ -2494,6 +2530,18 @@
     toast(off ? t('toastPresetOff') : name + ' ✓');
   }
 
+  window.mgjenApplyProPreset = (name, settings) => {
+    const it = currentItem();
+    if (!it || job) return toast(tr('Select a photo first', 'ပုံအရင်ရွေးပါ'), 'warn');
+    const tag = 'PRO · ' + String(name || 'Preset');
+    const off = it.presetName === tag;
+    edit([it], tag, () => {
+      it.settings = off ? { ...defaults } : normalizeSettings(settings);
+      it.presetName = off ? '' : tag;
+    });
+    toast(off ? t('toastPresetOff') : tag + ' ✓');
+  };
+
   function renderPresets() {
     const scroll = $('presetScroll'), savedScroll = scroll.scrollTop, find = $('presetSearch').value.toLowerCase().trim();
     scroll.replaceChildren();
@@ -3354,135 +3402,156 @@
 (() => {
   const DB_URL = 'https://mgjen-8b4f5-default-rtdb.firebaseio.com';
   const SESSION_KEY = 'mgjen_active_drive_key_v1';
+  const LEGACY_SESSION_KEY = 'current';
+  const DEVICE_KEY = 'mgjen_photo_device_id_v1';
   const DAY_MS = 86400000;
-  const TERM_DAYS = 30;
-
+  const PRESETS_NODE = 'mgjen_pro_presets';
   const safeKey = k => encodeURIComponent(String(k).replace(/[.#$[\]/]/g, '_'));
-
+  const getDeviceId = () => {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2); localStorage.setItem(DEVICE_KEY, id); }
+    return id;
+  };
   async function fetchRecord(key) {
     if (!key) return null;
     const res = await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, { cache: 'no-store' });
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error('Firebase read failed: ' + res.status);
     return res.json();
   }
-
-    async function loginRegistered(driveType, driveId) {
-      const cleanId = driveId.trim().toLowerCase();
-      const key = `${driveType}__${cleanId}`;
-      const existing = await fetchRecord(key);
-
-      if (!existing) {
-        return { ok: false, reason: 'ဤ Drive / User ID ကို Admin မှ ခွင့်ပြုစာရင်း (Pre-register) ထဲ ထည့်မထားပါ။' };
-      }
-
-      const nowMs = Date.now();
-      const updated = {
-        ...existing,
-        lastLoginAt: nowMs
-      };
-
-      await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updated)
-      });
-
-      sessionStorage.setItem(SESSION_KEY, key);
-      return { ok: true, key, record: updated };
-    }
-
-  function showGate(record, onUnlocked) {
+  async function saveRecord(key, record) {
+    const res = await fetch(`${DB_URL}/mgjen_drives/${safeKey(key)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record) });
+    if (!res.ok) throw new Error('Firebase update failed: ' + res.status);
+  }
+  async function loginRegistered(driveType, driveId) {
+    const cleanId = driveId.trim().toLowerCase();
+    const key = `${driveType}__${cleanId}`;
+    const existing = await fetchRecord(key);
+    if (!existing || !existing.preRegistered) return { ok: false, reason: 'ဤ User Code ကို Admin မှ Pre-register မလုပ်ထားပါ။' };
+    const nowMs = Date.now(), deviceId = getDeviceId();
+    const allRes = await fetch(`${DB_URL}/mgjen_drives.json`, { cache: 'no-store' });
+    if (!allRes.ok) throw new Error('Registered drive list could not be checked');
+    const allRecords = await allRes.json() || {};
+    const priorBinding = Object.entries(allRecords).find(([otherKey, row]) => otherKey !== key && String(row?.driveId || '').trim().toLowerCase() === cleanId && row?.firstLoginDriveKey);
+    if (priorBinding) return { ok: false, reason: 'ဤ User Code ကို အခြား Drive အမျိုးအစား / Drive တစ်ခုတွင် ပထမဆုံးချိတ်ဆက်ပြီးဖြစ်သောကြောင့် ထပ်မံအသုံးပြုခွင့်မပြုပါ။' };
+    if (existing.locked) return { ok: false, reason: 'Admin မှ ဤ User Code ကို ပိတ်ထားပါသည်။' };
+    if (!existing.expiresAtMs || nowMs >= existing.expiresAtMs) return { ok: false, reason: 'User Code သက်တမ်းကုန်ဆုံးနေပါသည်။ Admin ထံ သက်တမ်းတိုးရန် ဆက်သွယ်ပါ။' };
+    if (existing.firstLoginDeviceId && existing.firstLoginDeviceId !== deviceId) return { ok: false, reason: 'ဤ User Code ကို အခြား Device တစ်ခုတွင် ပထမဆုံးချိတ်ဆက်ပြီးဖြစ်သောကြောင့် ဤ Device ဖြင့် ဝင်ခွင့်မပြုပါ။' };
+    const updated = { ...existing, firstLoginDeviceId: existing.firstLoginDeviceId || deviceId, firstLoginAt: existing.firstLoginAt || nowMs, lastLoginAt: nowMs };
+    await saveRecord(key, updated);
+    localStorage.setItem(SESSION_KEY, key);
+    sessionStorage.setItem(SESSION_KEY, key);
+    return { ok: true, key, record: updated };
+  }
+  function showGate(record, onUnlocked, reasonOverride = '') {
     let gate = document.getElementById('mgjenDriveGate');
-    if (!gate) {
-      gate = document.createElement('div');
-      gate.id = 'mgjenDriveGate';
-      gate.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0d11;color:#eef2f7;display:flex;align-items:center;justify-content:center;padding:20px;font:14px/1.5 system-ui,sans-serif';
-      document.body.append(gate);
-    }
-
-    const now = Date.now();
-    const expired = record ? (now > (record.expiresAtMs || 0)) : false;
-    const locked = record ? !!record.locked : false;
-    const allowed = !!record && !locked && !expired;
-
-    if (allowed) {
-      gate.remove();
-      onUnlocked?.(record);
-      return;
-    }
-
-    const expStr = record?.expiresAtMs ? new Date(record.expiresAtMs).toISOString().slice(0, 10) : '-';
-    const reason = !record
-      ? 'ဆက်သုံးရန် Drive အမျိုးအစားနှင့် Account / Email ထည့်ပြီး Login ဝင်ပါ။'
-      : locked
-        ? 'Admin မှ ဤ Drive ကို ပိတ်ထားပါသည်။ လစဉ်ကြေးပေးဆောင်ပြီးမှ ပြန်ဖွင့်ပေးပါမည်။'
-        : `၁ လ သက်တမ်း ကုန်ဆုံးပါပြီ (${expStr})။ လစဉ်ကြေးရှင်းပြီး Admin မှ သက်တမ်းတိုးပေးပါ။`;
-
+    if (!gate) { gate = document.createElement('div'); gate.id = 'mgjenDriveGate'; gate.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b0d11;color:#eef2f7;display:flex;align-items:center;justify-content:center;padding:20px;font:14px/1.5 system-ui,sans-serif'; document.body.append(gate); }
+    const now = Date.now(), expired = record ? (now >= (record.expiresAtMs || 0)) : false, locked = record ? !!record.locked : false;
+    if (record && !locked && !expired) { gate.remove(); onUnlocked?.(record); return; }
+    const reason = reasonOverride || (!record ? 'Admin မှ သတ်မှတ်ပေးထားသော User Code ဖြင့် Login ဝင်ပါ။' : locked ? 'Admin မှ ဤ User Code ကို ပိတ်ထားပါသည်။' : 'User Code သက်တမ်းကုန်ဆုံးပါပြီ။ Admin ထံ သက်တမ်းတိုးရန် ဆက်သွယ်ပါ။');
     gate.innerHTML = `
       <div style="width:100%;max-width:430px;background:#12151c;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:22px;display:grid;gap:10px">
-        <h2 style="margin:0;font-size:17px">🔐 MGJEN Drive Login</h2>
+        <h2 style="margin:0;font-size:17px">🔐 MGJEN User Code Login</h2>
         <div id="gateReason" style="color:#fca5a5;font-size:12px">${reason}</div>
-        <label style="font-size:12px;color:#9aa6b8">Drive အမျိုးအစား
+        <label style="font-size:12px;color:#9aa6b8">Code အမျိုးအစား
           <select id="gateDriveType" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;background:#191d27;color:#fff;border:1px solid rgba(255,255,255,.15)">
             <option value="Google Drive (Personal)">Google Drive (Personal)</option>
-            <option value="Google Workspace / Shared Drive">Google Workspace / Shared Drive</option>
-            <option value="Team Drive">Team Drive</option>
+            <option value="Google Drive (Workspace)">Google Drive (Workspace)</option>
+            <option value="Google Drive">Google Drive</option><option value="OneDrive">OneDrive</option><option value="Dropbox">Dropbox</option>
           </select>
         </label>
-        <label style="font-size:12px;color:#9aa6b8">Drive ID / Email
-          <input id="gateDriveId" placeholder="user@gmail.com" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;background:#191d27;color:#fff;border:1px solid rgba(255,255,255,.15)">
+        <label style="font-size:12px;color:#9aa6b8">User Code / ID
+          <input id="gateDriveId" placeholder="Admin မှ Register လုပ်ထားသော Code" style="width:100%;margin-top:4px;padding:9px;border-radius:8px;background:#191d27;color:#fff;border:1px solid rgba(255,255,255,.15)">
         </label>
-        <div style="display:flex;gap:8px;margin-top:6px">
-          <button id="gateLoginBtn" style="flex:1;padding:10px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer">Login & Record 30 Days</button>
-          <button id="gateRecheckBtn" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#191d27;color:#fff;cursor:pointer">↻ Check</button>
-        </div>
-      </div>
-    `;
-
-        gate.querySelector('#gateLoginBtn').onclick = async () => {
-          const driveType = gate.querySelector('#gateDriveType').value;
-          const driveId = gate.querySelector('#gateDriveId').value.trim();
-          if (!driveId) return alert('Drive ID / Email ထည့်ပါ');
-          try {
-            const res = await loginRegistered(driveType, driveId);
-            if (!res.ok) {
-              const reasonEl = gate.querySelector('#gateReason');
-              if (reasonEl) reasonEl.textContent = res.reason;
-              alert(res.reason);
-              return;
-            }
-            showGate(res.record, onUnlocked);
-          } catch (e) {
-            alert('Firebase ချိတ်မရပါ: ' + e.message);
-          }
-        };
-
-    gate.querySelector('#gateRecheckBtn').onclick = async () => {
-      const key = sessionStorage.getItem(SESSION_KEY);
-      const rec = await fetchRecord(key).catch(() => null);
-      showGate(rec, onUnlocked);
+        <div style="display:flex;gap:8px;margin-top:6px"><button id="gateLoginBtn" style="flex:1;padding:10px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer">Login / Activate Device</button><button id="gateRecheckBtn" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#191d27;color:#fff;cursor:pointer">↻ Check</button></div>
+      </div>`;
+    gate.querySelector('#gateLoginBtn').onclick = async () => {
+      const driveType = gate.querySelector('#gateDriveType').value, driveId = gate.querySelector('#gateDriveId').value.trim();
+      if (!driveId) return alert('User Code ထည့်ပါ။');
+      try { const res = await loginRegistered(driveType, driveId); if (!res.ok) { gate.querySelector('#gateReason').textContent = res.reason; return; } showGate(res.record, onUnlocked); }
+      catch(e) { alert('Firebase ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + e.message); }
     };
+    gate.querySelector('#gateRecheckBtn').onclick = async () => { const key = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY); try { const rec = await fetchRecord(key); showGate(rec, onUnlocked); } catch(e) { alert(e.message); } };
   }
-
+  let verifyBusy = false;
   async function verify() {
-    const key = sessionStorage.getItem(SESSION_KEY);
-    const rec = await fetchRecord(key).catch(() => null);
-    showGate(rec, (r) => {
-      const daysLeft = Math.max(0, Math.ceil((r.expiresAtMs - Date.now()) / DAY_MS));
-      const meta = document.getElementById('imgMeta');
-      let badge = document.getElementById('driveSubBadge');
-      if (!badge && meta) {
-        badge = document.createElement('span');
-        badge.id = 'driveSubBadge';
-        badge.style.cssText = 'color:#6ee7b7;font-weight:700';
-        meta.append(badge);
+    if (verifyBusy) return; verifyBusy = true;
+    try {
+      let key = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+      if (!key) { const legacy = sessionStorage.getItem(LEGACY_SESSION_KEY); if (legacy) key = legacy; }
+      const rec = key ? await fetchRecord(key) : null;
+      if (rec && rec.firstLoginDriveKey && rec.firstLoginDriveKey !== key) { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); showGate(null, null, 'ဤ User Code သည် သတ်မှတ်ထားသော မူရင်း Drive နှင့်သာ အသုံးပြုနိုင်ပါသည်။'); return; }
+      if (rec && rec.firstLoginDeviceId && rec.firstLoginDeviceId !== getDeviceId()) { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); showGate(null, null, 'ဤ User Code သည် အခြား Device နှင့် ချိတ်ဆက်ထားပြီးဖြစ်သည်။'); return; }
+      if (rec && !rec.firstLoginDeviceId && !rec.locked && Date.now() < (rec.expiresAtMs || 0)) {
+        rec.firstLoginDeviceId = getDeviceId(); rec.firstLoginDriveKey = key; rec.firstLoginAt = rec.firstLoginAt || Date.now(); await saveRecord(key, rec);
       }
-      if (badge) badge.textContent = `${r.driveType} (${daysLeft}d left)`;
+      showGate(rec, r => {
+        const daysLeft = Math.max(0, Math.ceil((r.expiresAtMs - Date.now()) / DAY_MS));
+        const meta = document.getElementById('imgMeta'); let badge = document.getElementById('driveSubBadge');
+        if (!badge && meta) { badge = document.createElement('span'); badge.id = 'driveSubBadge'; badge.style.cssText = 'color:#6ee7b7;font-weight:700'; meta.append(badge); }
+        if (badge) badge.textContent = `CODE သက်တမ်း ${daysLeft} ရက်ကျန် · ${new Date(r.expiresAtMs).toLocaleDateString()}`;
+        if (key) { localStorage.setItem(SESSION_KEY, key); sessionStorage.setItem(SESSION_KEY, key); }
+        document.documentElement.dataset.proPresetsEnabled = r.proPresetsEnabled === false ? 'false' : 'true';
+        loadProPresets(r.proPresetsEnabled !== false);
+      });
+    } catch(e) { console.warn('Subscription verification:', e); }
+    finally { verifyBusy = false; }
+  }
+  let proPresets = [];
+  async function loadProPresets(enabled) {
+    const btn = document.getElementById('proPresetToggleBtn'), box = document.getElementById('proPresetBox');
+    if (btn) btn.disabled = !enabled;
+    if (!enabled) {
+      box?.classList.remove('open');
+      proPresets = [];
+      renderProPresets();
+      return;
+    }
+    try {
+      const res = await fetch(`${DB_URL}/${PRESETS_NODE}.json`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      proPresets = data && typeof data === 'object'
+        ? Object.entries(data).map(([id, p]) => ({ id, ...(p || {}) }))
+        : [];
+      renderProPresets();
+    } catch (e) {
+      const st = document.getElementById('proPresetStatus');
+      if (st) st.textContent = 'PRO-Presets ရယူမရပါ: ' + e.message;
+    }
+  }
+  function renderProPresets() {
+    const list = document.getElementById('proPresetList'); if (!list) return;
+    list.replaceChildren();
+    const q = (document.getElementById('proPresetSearch')?.value || '').toLowerCase().trim();
+    const found = proPresets.filter(p => String(p?.name || p?.id || '').toLowerCase().includes(q));
+    if (!found.length) {
+      const e = document.createElement('div');
+      e.className = 'note-box';
+      e.textContent = 'PRO-Presets မရှိသေးပါ။';
+      list.append(e);
+      return;
+    }
+    found.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'preset-card';
+      b.type = 'button';
+      b.textContent = p.name || p.id || 'PRO Preset';
+      b.title = b.textContent;
+      b.onclick = () => {
+        if (typeof window.mgjenApplyProPreset === 'function') window.mgjenApplyProPreset(b.textContent, p.settings);
+        else alert('Preset engine မရရှိပါ။');
+      };
+      list.append(b);
     });
   }
-
-  verify();
-  setInterval(verify, 10000);
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('proPresetToggleBtn'), box = document.getElementById('proPresetBox');
+    if (btn && box) btn.onclick = () => { if (!btn.disabled) { box.classList.toggle('open'); renderProPresets(); } };
+    document.getElementById('proPresetCloseBtn')?.addEventListener('click', () => box?.classList.remove('open'));
+    document.getElementById('proPresetSearch')?.addEventListener('input', renderProPresets);
+  });
+  window.mgjenRefreshProPresets = loadProPresets;
+  verify(); setInterval(verify, 15000);
 })();
 </script>
 </body>
